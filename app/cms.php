@@ -442,6 +442,75 @@ function cms_publish_cache(): void
     cms_write_file("$dir/markets.json", json_encode($mk, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 }
 
+/* ---------------- One-time link fix: menu items that pointed at pages that never existed ---------------- */
+
+/** New target for a link to one of the old placeholder pages (/01-platforms-index …), or null to keep it. */
+function cms_menu_link_target(string $href, string $text): ?string
+{
+    $t = strtolower(trim(preg_replace('~\s+~', ' ', $text)));
+    $h = preg_replace('~^https?://(?:www\.)?smartpredictionhub\.com~i', '', $href);
+    $h = preg_replace('~\.html$~', '', $h);
+    if ($h !== '#' && strpos($h, '/') !== 0) $h = '/' . $h;
+    switch ($h) {
+        case '/02-platform-review-kalshi': return '/reviews';
+        case '/01-platforms-index':
+            if (strpos($t, 'polymarket') !== false && strpos($t, 'directory') === false) return '/reviews/polymarket-reviews';
+            if (strpos($t, 'robinhood') !== false) return '/reviews/robinhood-prediction-markets-reviews';
+            return '/platform';
+        case '/07-comparison-index': return strpos($t, ' vs ') !== false ? '/coming-soon' : '/platform';
+        case '/08-compare-kalshi-vs-polymarket':
+        case '/14-jurisdiction-index':
+        case '/18-jurisdiction-new-york':
+        case '/25-tools-index':
+        case '/26-tool-fee-calculator': return '/coming-soon';
+        case '/24-platform-finder': return strpos($t, 'sign in') !== false ? '/user/login.php' : '/platform';
+        case '/33-guides-index': return strpos($t, 'faq') !== false ? '/coming-soon' : '/blog';
+        case '/34-guide-beginners':
+        case '/43-prediction-markets-pillar': return '/blog/how-prediction-markets-work';
+        case '/46-report-weekly-volume': return '/markets?sort=volume24';
+        case '#':
+            if ($t === 'robinhood') return '/reviews/robinhood-prediction-markets-reviews';
+            if ($t === 'tracker') return '/coming-soon';
+    }
+    return null;
+}
+
+/** Rewrite every <a href> in $html that points at a placeholder page. Returns [html, changedCount]. */
+function cms_fix_menu_links_html(string $html): array
+{
+    $n = 0;
+    $out = preg_replace_callback('~(<a\b[^>]*?\bhref=")([^"]*)("[^>]*>)(.*?)(</a>)~is', function ($m) use (&$n) {
+        $new = cms_menu_link_target($m[2], strip_tags($m[4]));
+        if ($new === null) return $m[0];
+        $n++;
+        return $m[1] . $new . $m[3] . $m[4] . $m[5];
+    }, $html);
+    return [$out ?? $html, $n];
+}
+
+/** Runs once: fixes the same links inside admin-edited copies (Header & Footer, edited pages) stored in the DB. */
+function cms_fix_menu_links_v1(): array
+{
+    if (cms_setting_get('menu_links_v1') === '1') return [];
+    $log = [];
+    foreach (['chrome_header', 'chrome_footer'] as $k) {
+        $v = cms_setting_get($k);
+        if ($v === null || $v === '') continue;
+        [$new, $n] = cms_fix_menu_links_html($v);
+        if ($n) { cms_setting_set($k, $new); $log[] = "Menu links fixed in edited $k: $n"; }
+    }
+    foreach (q("SELECT id, path, content FROM cms_pages WHERE content IS NOT NULL AND content <> ''")->fetchAll() as $row) {
+        [$new, $n] = cms_fix_menu_links_html($row['content']);
+        if ($n) { q('UPDATE cms_pages SET content = ? WHERE id = ?', [$new, $row['id']]); $log[] = "Menu links fixed in edited page {$row['path']}: $n"; }
+    }
+    if (cms_setting_get('chrome_header') !== null && cms_setting_get('chrome_header') !== '') {
+        $log[] = 'Note: the header was edited in Admin, so the new menu entries (all platform reviews, Blog, News) are only in the default header — add them in Admin → Header & Footer if you want them.';
+    }
+    cms_setting_set('menu_links_v1', '1');
+    cms_publish_cache();
+    return $log;
+}
+
 /* ---------------- First-run content ---------------- */
 function cms_seed(): array
 {
