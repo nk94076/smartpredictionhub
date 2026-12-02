@@ -62,4 +62,13 @@ $html = null;
 if ($meta && !empty($meta['file'])) $html = @file_get_contents(SPH_CMS_DIR . '/pages/' . basename($meta['file']));
 if (!$html) $html = (string)file_get_contents($file);
 
-echo sph_render_page($html, $path, !$meta || !empty($meta['use_chrome']));
+$out = sph_render_page($html, $path, !$meta || !empty($meta['use_chrome']));
+
+// Platform review pages: live member reviews + review form (assets/reviews-live.js, data from /api/reviews.php)
+require_once __DIR__ . '/app/reviews.php';
+if ($slug = review_platform_for_path($path)) {
+    $tag = '<script src="/assets/reviews-live.js?v=' . @filemtime(__DIR__ . '/assets/reviews-live.js') . '" data-platform="' . sph_h($slug) . '" defer></script>' . "\n";
+    $pos = strripos($out, '</body>');
+    $out = $pos === false ? $out . $tag : substr($out, 0, $pos) . $tag . substr($out, $pos);
+}
+echo $out;

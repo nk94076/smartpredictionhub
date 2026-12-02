@@ -235,6 +235,25 @@ function run_migrations(): array
             v MEDIUMTEXT NULL,
             updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) $E",
+        // ---------- User reviews of platforms (app/reviews.php) ----------
+        'platform_reviews' => "CREATE TABLE IF NOT EXISTS platform_reviews (
+            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            user_id INT UNSIGNED NOT NULL,
+            platform VARCHAR(40) NOT NULL,
+            rating TINYINT UNSIGNED NOT NULL,
+            title VARCHAR(150) NULL,
+            body TEXT NOT NULL,
+            status ENUM('published','pending','revoked') NOT NULL DEFAULT 'published',
+            revoke_reason VARCHAR(255) NULL,
+            edited_by_admin INT UNSIGNED NULL,
+            ip VARCHAR(45) NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NULL,
+            published_at DATETIME NULL,
+            UNIQUE KEY uq_user_platform (user_id, platform),
+            INDEX idx_platform_status (platform, status, published_at),
+            INDEX idx_status (status, created_at)
+        ) $E",
         'cms_redirects' => "CREATE TABLE IF NOT EXISTS cms_redirects (
             id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
             from_path VARCHAR(190) NOT NULL UNIQUE,
@@ -314,6 +333,18 @@ function run_migrations(): array
     // CMS: default roles, categories, first article, cache files (each step runs once)
     require_once __DIR__ . '/cms.php';
     $log = array_merge($log, cms_seed());
+    // Reviews: give the ready-made Manager role the new review permissions (once)
+    if (q("SELECT v FROM cms_settings WHERE k = 'reviews_v1'")->fetchColumn() !== '1') {
+        $mid = q("SELECT id FROM admin_roles WHERE name = 'Manager'")->fetchColumn();
+        if ($mid) {
+            foreach (['reviews.view', 'reviews.manage', 'reviews.delete'] as $p) {
+                q('INSERT IGNORE INTO admin_role_permissions (role_id, perm) VALUES (?, ?)', [$mid, $p]);
+            }
+            $log[] = 'Review permissions added to the Manager role';
+        }
+        q("INSERT INTO cms_settings (k, v) VALUES ('reviews_v1', '1') ON DUPLICATE KEY UPDATE v = '1'");
+    }
+
     // One-time fix for menu links that pointed at placeholder pages (also inside admin-edited copies)
     $log = array_merge($log, cms_fix_menu_links_v1());
 

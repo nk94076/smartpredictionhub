@@ -4,7 +4,7 @@ send_user_headers();
 user_session_start();
 capture_first_touch();
 
-if (current_user()) { redirect('account.php'); }
+if (current_user()) { redirect(user_next_url('account.php')); }
 
 $message = '';
 $msgType = 'error';
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             session_regenerate_id(true);
             start_user_session((int)$user['id'], null, $remember);
-            redirect('account.php');
+            redirect(user_next_url('account.php'));
         } else {
             log_user_attempt($ip, $email, false);
             $message = 'Incorrect email or password.';
@@ -71,13 +71,13 @@ auth_page_start('Sign In', 'Sign in to your Smart Prediction Hub account.', ['la
                     <h2>Sign in</h2>
                     <p>Enter your account details to continue.</p>
                 </div>
-                <a class="auth-switch" href="register.php">Create account →</a>
+                <a class="auth-switch" href="register.php<?= user_next_url('') !== '' ? '?next=' . e(rawurlencode(user_next_url(''))) : '' ?>">Create account →</a>
             </div>
 
             <?= auth_message($message, $msgType) ?>
 
             <form id="loginForm" method="post" action="login.php" novalidate>
-                <?= csrf_field() ?>
+                <?= csrf_field() ?><?= user_next_field() ?>
                 <div class="form-group">
                     <label for="loginEmail">Email address</label>
                     <div class="input-wrap"><i class="fa-regular fa-envelope"></i>
@@ -99,7 +99,7 @@ auth_page_start('Sign In', 'Sign in to your Smart Prediction Hub account.', ['la
             <div class="social-auth">
                 <a href="/coming-soon"><i class="fa-brands fa-google"></i> Google</a>
             </div>
-            <div class="form-note">Don’t have an account? <a href="register.php">Create one here</a>.</div>
+            <div class="form-note">Don’t have an account? <a href="register.php<?= user_next_url('') !== '' ? '?next=' . e(rawurlencode(user_next_url(''))) : '' ?>">Create one here</a>.</div>
         </div>
     </div>
 </section>

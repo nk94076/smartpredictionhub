@@ -323,3 +323,14 @@ td.empty { text-align: center; color: var(--muted); padding: 40px 16px; }
     .page-head h1 { font-size: 20px; }
     .profile-hero .actions { margin-left: 0; justify-content: flex-start; }
 }
+
+/* ---------- Reviews ---------- */
+.nav-badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: #F59E0B; color: #1F1300; font-size: 11.5px; font-weight: 700; display: grid; place-items: center; }
+.sb-collapsed .nav-badge { position: absolute; top: 4px; right: 8px; min-width: 18px; height: 18px; font-size: 10px; padding: 0 5px; }
+.rv-stars { color: #F59E0B; letter-spacing: 1px; font-size: 14px; white-space: nowrap; }
+.rv-stars span { color: #E2DEEE; }
+.rv-text { min-width: 260px; max-width: 460px; white-space: normal; }
+.rv-text strong { display: block; margin: 4px 0 2px; color: var(--text); font-size: 13.5px; }
+.rv-text p { margin: 2px 0 0; color: var(--text-2); font-size: 13px; line-height: 1.5; }
+.rv-text small { display: block; margin-top: 4px; font-size: 12px; }
+.rv-setting { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 20px; }

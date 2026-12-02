@@ -24,6 +24,11 @@ const PERMISSIONS = [
         'users.impersonate' => ['Login as user', 'Sign in to a user\'s account with "Login as"'],
         'users.export'      => ['Export users', 'Download user data as CSV'],
     ],
+    'Reviews' => [
+        'reviews.view'      => ['View reviews', 'See every user review and who wrote it'],
+        'reviews.manage'    => ['Moderate reviews', 'Edit, approve, revoke and restore user reviews; switch approval on/off'],
+        'reviews.delete'    => ['Delete reviews', 'Permanently delete user reviews'],
+    ],
     'Logs & Activity' => [
         'sessions.view'     => ['User login logs', 'View user sign-in / sign-out logs'],
         'audit.view'        => ['Admin activity logs', 'View the log of actions taken by admins'],

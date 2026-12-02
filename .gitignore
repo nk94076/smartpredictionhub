@@ -9,3 +9,6 @@ cache/
 app/cache/
 __pycache__/
 uploads/
+
+# stray copy of app/config.php in the site root (has real credentials) — never commit
+/config.php
