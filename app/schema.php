@@ -314,6 +314,8 @@ function run_migrations(): array
     // CMS: default roles, categories, first article, cache files (each step runs once)
     require_once __DIR__ . '/cms.php';
     $log = array_merge($log, cms_seed());
+    // One-time fix for menu links that pointed at placeholder pages (also inside admin-edited copies)
+    $log = array_merge($log, cms_fix_menu_links_v1());
 
     return $log;
 }

@@ -9,3 +9,4 @@ cache/
 app/cache/
 __pycache__/
 uploads/
+/config.php
