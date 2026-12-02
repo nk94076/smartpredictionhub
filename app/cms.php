@@ -503,6 +503,21 @@ function cms_fix_menu_links_v1(): array
         [$new, $n] = cms_fix_menu_links_html($row['content']);
         if ($n) { q('UPDATE cms_pages SET content = ? WHERE id = ?', [$new, $row['id']]); $log[] = "Menu links fixed in edited page {$row['path']}: $n"; }
     }
+    // Old placeholder URLs (bookmarks, search engines) → 301 to the page that replaced them.
+    // Shown and editable in Admin → Redirects; INSERT IGNORE keeps any redirect an admin already made.
+    $old = [
+        '/01-platforms-index' => '/platform', '/02-platform-review-kalshi' => '/reviews', '/07-comparison-index' => '/platform',
+        '/08-compare-kalshi-vs-polymarket' => '/coming-soon', '/14-jurisdiction-index' => '/coming-soon',
+        '/18-jurisdiction-new-york' => '/coming-soon', '/24-platform-finder' => '/platform', '/25-tools-index' => '/coming-soon',
+        '/26-tool-fee-calculator' => '/coming-soon', '/33-guides-index' => '/blog',
+        '/34-guide-beginners' => '/blog/how-prediction-markets-work', '/43-prediction-markets-pillar' => '/blog/how-prediction-markets-work',
+        '/46-report-weekly-volume' => '/markets?sort=volume24',
+    ];
+    $added = 0;
+    foreach ($old as $from => $to) {
+        $added += q('INSERT IGNORE INTO cms_redirects (from_path, to_url, code) VALUES (?, ?, 301)', [$from, $to])->rowCount();
+    }
+    if ($added) $log[] = "Redirects added for old placeholder URLs: $added";
     if (cms_setting_get('chrome_header') !== null && cms_setting_get('chrome_header') !== '') {
         $log[] = 'Note: the header was edited in Admin, so the new menu entries (all platform reviews, Blog, News) are only in the default header — add them in Admin → Header & Footer if you want them.';
     }
