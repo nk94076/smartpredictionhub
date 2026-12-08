@@ -143,6 +143,7 @@ $pageTitle = $name . ' Review ' . date('Y') . ': Fees, Legality & Member Ratings
 $pageDescription = mb_strimwidth($pr['verdict'] ?? ($name . ' review: fees, regulation, markets, deposits and withdrawals, plus ratings from members.'), 0, 158, '…');
 $canonical = SPH_SITE_URL . $canonPath;
 $extraScripts = '<script src="/assets/platform-page.js?v=' . $assetV('platform-page.js') . '" defer></script>'
+    . '<script src="/assets/sph-auth.js?v=' . $assetV('sph-auth.js') . '" defer></script>'
     . '<script src="/assets/review-page.js?v=' . $assetV('review-page.js') . '" defer></script>';
 require dirname(__DIR__, 2) . '/includes/layout-top.php';
 $strip = [
@@ -183,7 +184,7 @@ $strip = [
         <div class="rv-hero-btns">
             <?php if ($go): ?><a class="pp-btn primary" href="<?= $h($go) ?>" target="_blank" rel="<?= $rel ?>">Visit <?= $h($name) ?> <i class="fa-solid fa-arrow-up-right-from-square"></i></a><?php endif; ?>
             <?php if ($row): ?><a class="pp-btn" href="/prediction-markets/<?= $h($row['slug']) ?>"><i class="fa-solid fa-chart-line"></i> Live data &amp; markets</a><?php endif; ?>
-            <a class="pp-btn" href="#write-review"><i class="fa-regular fa-pen-to-square"></i> Write a review</a>
+            <a class="pp-btn" href="#write-review" data-write-review><i class="fa-regular fa-pen-to-square"></i> <span data-write-label>Write a review</span></a>
         </div>
     </div>
 </section>
@@ -270,20 +271,28 @@ $strip = [
                 <?php endif; ?>
 
                 <section class="pp-card rv-sec rv-members" id="member-reviews" data-platform="<?= $h($slug) ?>" data-name="<?= $h($name) ?>">
-                    <div class="pp-sec-head"><h2>Member reviews</h2><a class="pp-more" style="margin:0" href="#write-review">Write a review <i class="fa-solid fa-pen"></i></a></div>
-                    <div class="rv-sum">
-                        <div class="rv-sum-score"><strong id="rv-avg"><?= $c['reviews'] ? number_format($c['stars'], 1) : '–' ?></strong><span class="pp-stars" id="rv-avg-stars"><?= pfu_stars($c['stars']) ?></span><small id="rv-count"><?= $c['reviews'] ?> reviews</small></div>
-                        <div class="rv-dist" id="rv-dist"></div>
+                    <div class="pp-sec-head"><h2>Member reviews</h2><a class="pp-btn primary" style="height:40px" href="#write-review" data-write-review><i class="fa-regular fa-pen-to-square"></i> <span data-write-label>Write a review</span></a></div>
+                    <div class="rv-sum" id="rv-sum">
+                        <div class="rv-sum-score"><strong><?= $c['reviews'] ? number_format($c['stars'], 1) : '–' ?></strong><span class="pp-stars"><?= pfu_stars($c['stars']) ?></span><small><?= $c['reviews'] ?> reviews</small></div>
+                        <div class="rv-dist"></div>
                     </div>
                     <div class="rv-list" id="rv-list"><p class="muted">Loading reviews…</p></div>
                     <div class="rv-write" id="write-review">
-                        <h3>Share your <?= $h($name) ?> experience</h3>
-                        <div id="rv-form-box"><p class="muted">Loading…</p></div>
+                        <div><h3>Used <?= $h($name) ?>? Share your experience</h3><p>Rate it, write a few lines and help other traders. Takes a minute.</p></div>
+                        <button type="button" class="pp-btn primary" data-write-review><i class="fa-regular fa-pen-to-square"></i> <span data-write-label>Write a review</span></button>
                     </div>
                 </section>
             </div>
 
             <aside class="rv-side">
+                <section class="pp-card rv-top" id="rv-top" data-platform="<?= $h($slug) ?>" data-name="<?= $h($name) ?>">
+                    <div class="rv-top-head"><h2>Top member reviews</h2><small data-top-count></small></div>
+                    <div data-top-list><p class="muted">Loading…</p></div>
+                    <div class="rv-top-btns">
+                        <button type="button" class="pp-btn" data-all-reviews hidden>All reviews</button>
+                        <button type="button" class="pp-btn primary" data-write-review><i class="fa-regular fa-pen-to-square"></i> <span data-write-label>Write a review</span></button>
+                    </div>
+                </section>
                 <section class="pp-card">
                     <h2>Key facts</h2>
                     <dl class="pp-facts"><?php foreach ($facts as [$k, $v]): ?><div><dt><?= $h($k) ?></dt><dd><?= $h($v) ?></dd></div><?php endforeach; ?></dl>

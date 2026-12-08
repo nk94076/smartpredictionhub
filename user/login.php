@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/includes/user_auth.php';
+require_once __DIR__ . '/../app/accounts.php';
 send_user_headers();
 user_session_start();
 capture_first_touch();
@@ -22,30 +23,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!csrf_check()) {
         $message = 'Your session expired. Please refresh the page and try again.';
-    } elseif (user_login_rate_limited($ip)) {
-        $message = 'Too many failed attempts. Please try again in 15 minutes.';
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $pass === '' || strlen($pass) > 256) {
-        $message = 'Please enter a valid email address and password.';
     } else {
-        $user = q('SELECT id, password_hash, status FROM users WHERE email = ? LIMIT 1', [$email])->fetch();
-        $hash = $user['password_hash'] ?? '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
-        $ok = password_verify($pass, $hash);
-
-        if ($user && $ok && $user['status'] === 'blocked') {
-            log_user_attempt($ip, $email, false);
-            $message = 'This account has been suspended. Please contact support.';
-        } elseif ($user && $ok) {
-            log_user_attempt($ip, $email, true);
-            if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
-                q('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($pass, PASSWORD_DEFAULT), $user['id']]);
-            }
-            session_regenerate_id(true);
-            start_user_session((int)$user['id'], null, $remember);
-            redirect(user_next_url('account.php'));
-        } else {
-            log_user_attempt($ip, $email, false);
-            $message = 'Incorrect email or password.';
-        }
+        [$okLogin, $message] = user_password_login($email, $pass, $remember);
+        if ($okLogin) redirect(user_next_url('account.php'));
     }
 }
 
@@ -85,7 +65,7 @@ auth_page_start('Sign In', 'Sign in to your Smart Prediction Hub account.', ['la
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="loginPassword"><span>Password</span><a href="/coming-soon">Forgot password?</a></label>
+                    <label for="loginPassword"><span>Password</span><a href="forgot.php">Forgot password?</a></label>
                     <div class="input-wrap"><i class="fa-solid fa-lock"></i>
                         <input id="loginPassword" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" maxlength="256" required <?= $email !== '' ? 'autofocus' : '' ?>>
                         <button type="button" class="password-toggle" data-target="loginPassword" aria-label="Show password"><i class="fa-regular fa-eye"></i></button>
@@ -95,10 +75,12 @@ auth_page_start('Sign In', 'Sign in to your Smart Prediction Hub account.', ['la
                 <button class="auth-submit" type="submit">Sign in <i class="fa-solid fa-arrow-right"></i></button>
             </form>
 
+            <?php if (acc_google_enabled()): ?>
             <div class="auth-divider"><span>OR CONTINUE WITH</span></div>
             <div class="social-auth">
-                <a href="/coming-soon"><i class="fa-brands fa-google"></i> Google</a>
+                <a href="google.php?next=<?= e(rawurlencode(user_next_url('/user/account.php'))) ?>"><i class="fa-brands fa-google"></i> Continue with Google</a>
             </div>
+            <?php endif; ?>
             <div class="form-note">Don’t have an account? <a href="register.php<?= user_next_url('') !== '' ? '?next=' . e(rawurlencode(user_next_url(''))) : '' ?>">Create one here</a>.</div>
         </div>
     </div>

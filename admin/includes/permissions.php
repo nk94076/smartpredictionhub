@@ -30,6 +30,9 @@ const PERMISSIONS = [
         'reviews.manage'    => ['Moderate reviews', 'Edit, approve, revoke and restore user reviews; switch approval on/off'],
         'reviews.delete'    => ['Delete reviews', 'Permanently delete user reviews'],
     ],
+    'Analytics' => [
+        'analytics.view'    => ['View visitor analytics', 'Visitors, sources, pages, locations, devices and IPs (Admin → Analytics)'],
+    ],
     'Forum' => [
         'forum.moderate'    => ['Moderate forum', 'Hide, delete, pin and lock discussions and comments; handle reports'],
         'forum.manage'      => ['Forum settings', 'Create and edit forum categories; forum settings (approval, GIF search key)'],

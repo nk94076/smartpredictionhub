@@ -11,7 +11,7 @@ require_once __DIR__ . '/../../app/bootstrap.php';
 
 function send_user_headers(): void
 {
-    send_security_headers("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
+    send_security_headers("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://*.googleusercontent.com; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
     header('Cache-Control: no-store, max-age=0');
 }
 
@@ -48,19 +48,20 @@ function user_session_start(): void
 function user_cookie_set(string $token, int $expires): void
 {
     setcookie(USER_COOKIE, $token, ['expires' => $expires, 'path' => '/', 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Lax']);
+    if ($token === '') unset($_COOKIE[USER_COOKIE]); else $_COOKIE[USER_COOKIE] = $token; // visible to current_user() in this request
 }
 
 /** Signed-in user, or null. Sessions live in the database, so admin force-logout / block takes effect instantly. */
-function current_user(): ?array
+function current_user(bool $refresh = false): ?array
 {
     static $cache = false;
-    if ($cache !== false) { return $cache; }
+    if ($cache !== false && !$refresh) { return $cache; }
 
     $token = $_COOKIE[USER_COOKIE] ?? '';
     if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/', $token)) { return $cache = null; }
 
     $s = q('SELECT s.id AS session_id, s.login_at, s.last_seen_at, s.logout_at, s.expires_at, s.impersonated_by,
-                   (s.expires_at < NOW() OR s.last_seen_at < NOW() - INTERVAL ' . (int)USER_IDLE_HOURS . ' HOUR) AS is_expired,
+                   (s.expires_at < NOW() OR (s.expires_at < NOW() + INTERVAL 2 DAY AND s.last_seen_at < NOW() - INTERVAL ' . (int)USER_IDLE_HOURS . ' HOUR)) AS is_expired,
                    (s.last_seen_at < NOW() - INTERVAL 60 SECOND) AS needs_touch, u.*
             FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?', [hash('sha256', $token)])->fetch();
 
@@ -155,6 +156,33 @@ function registration_rate_limited(string $ip): bool
     return (int)q('SELECT COUNT(*) FROM users WHERE reg_ip = ? AND created_at > NOW() - INTERVAL 1 HOUR', [$ip])->fetchColumn() >= USER_MAX_REG_PER_HOUR;
 }
 
+/** Email + password sign-in (login page and api/auth.php). Returns [ok, message]. */
+function user_password_login(string $email, string $pass, bool $remember = true): array
+{
+    $ip = client_ip();
+    $email = strtolower(trim($email));
+    if (user_login_rate_limited($ip)) return [false, 'Too many failed attempts. Please try again in 15 minutes.'];
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $pass === '' || strlen($pass) > 256) return [false, 'Please enter a valid email address and password.'];
+    $user = q('SELECT id, password_hash, status FROM users WHERE email = ? LIMIT 1', [$email])->fetch();
+    $hash = $user['password_hash'] ?? '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+    $ok = password_verify($pass, $hash);
+    if ($user && $ok && $user['status'] === 'blocked') {
+        log_user_attempt($ip, $email, false);
+        return [false, 'This account has been suspended. Please contact support.'];
+    }
+    if (!$user || !$ok) {
+        log_user_attempt($ip, $email, false);
+        return [false, 'Incorrect email or password.'];
+    }
+    log_user_attempt($ip, $email, true);
+    if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
+        q('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($pass, PASSWORD_DEFAULT), $user['id']]);
+    }
+    session_regenerate_id(true);
+    start_user_session((int)$user['id'], null, $remember);
+    return [true, ''];
+}
+
 /** Create a site user (with sign-up tracking: location, device, traffic source). Returns the new user id. Validate first. */
 function user_create_account(string $name, string $email, string $password, bool $updates = false): int
 {
@@ -195,6 +223,7 @@ function auth_page_start(string $title, string $description, array $headerAction
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="assets/auth.css?v=2">
+    <script src="/assets/sph-track.js" defer></script>
 </head>
 <body>
 <?= $beforeHeader ?>

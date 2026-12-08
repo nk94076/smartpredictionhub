@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/includes/user_auth.php';
+require_once __DIR__ . '/../app/accounts.php';
 send_user_headers();
 user_session_start();
 capture_first_touch();
@@ -27,8 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $message = 'Too many accounts were created from this network. Please try again later.';
     } elseif ($v['first'] === '' || $v['last'] === '' || mb_strlen($v['first']) > 50 || mb_strlen($v['last']) > 50) {
         $message = 'Please enter your first and last name.';
-    } elseif (!filter_var($v['email'], FILTER_VALIDATE_EMAIL) || strlen($v['email']) > 190) {
-        $message = 'Please enter a valid email address.';
+    } elseif ($emailProblem = acc_email_problem($v['email'])) {
+        $message = $emailProblem;
     } elseif (strlen($pass) < 8 || strlen($pass) > 256) {
         $message = 'Password must be at least 8 characters.';
     } elseif ($pass !== $pass2) {
@@ -41,7 +42,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $uid = user_create_account($v['first'] . ' ' . $v['last'], $v['email'], $pass, $v['updates']);
         session_regenerate_id(true);
         start_user_session($uid);
-        redirect(user_next_url('account.php?welcome=1'));
+        acc_send_verification($uid, true);
+        $cont = user_next_url('');
+        redirect('account.php?welcome=1' . ($cont !== '' ? '&continue=' . rawurlencode($cont) : ''));
     }
 }
 
@@ -101,10 +104,12 @@ auth_page_start('Create Account', 'Create your Smart Prediction Hub account.', [
                 <button class="auth-submit" type="submit">Create account <i class="fa-solid fa-arrow-right"></i></button>
             </form>
 
+            <?php if (acc_google_enabled()): ?>
             <div class="auth-divider"><span>OR SIGN UP WITH</span></div>
             <div class="social-auth">
-                <a href="/coming-soon"><i class="fa-brands fa-google"></i> Google</a>
+                <a href="google.php?next=<?= e(rawurlencode(user_next_url('/user/account.php?welcome=1'))) ?>"><i class="fa-brands fa-google"></i> Continue with Google</a>
             </div>
+            <?php endif; ?>
             <div class="form-note">Already have an account? <a href="login.php<?= user_next_url('') !== '' ? '?next=' . e(rawurlencode(user_next_url(''))) : '' ?>">Sign in</a>.</div>
         </div>
     </div>
