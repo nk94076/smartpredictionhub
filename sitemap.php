@@ -14,10 +14,16 @@ $add = function (string $path, ?string $mod = null, string $freq = 'weekly', str
 $add('/', null, 'hourly', '1.0');
 $add('/markets', null, 'hourly', '0.9');
 $add('/prediction-markets', null, 'daily', '0.9');
+// platform pages (top 50) and the review pages
+require_once __DIR__ . '/app/platforms.php';
+require_once __DIR__ . '/app/reviews.php';
+foreach (array_slice(pf_public()['platforms'] ?? [], 0, 50) as $pl) if (!empty($pl['slug'])) $add('/prediction-markets/' . $pl['slug'], null, 'daily', '0.7');
+$add('/reviews', null, 'weekly', '0.9');
+foreach (REVIEW_PLATFORMS as $rp) $add($rp[1], null, 'weekly', '0.8');
 foreach (array_keys(MK_CATEGORIES) as $c) $add('/markets/' . $c, null, 'hourly', '0.7');
-foreach (array_merge(glob(__DIR__ . '/*.html') ?: [], glob(__DIR__ . '/reviews/*.html') ?: []) as $f) {
+foreach (glob(__DIR__ . '/*.html') ?: [] as $f) {
     $p = substr($f, strlen(__DIR__), -5);
-    if (in_array($p, ['/index', '/blog', '/post', '/index-2', '/coming-soon'], true)) continue;
+    if (in_array($p, ['/index', '/blog', '/post', '/index-2', '/coming-soon', '/platform', '/reviews'], true)) continue;
     $add($p, date('Y-m-d', filemtime($f)));
 }
 foreach (sph_json_file('pages.json') as $p => $m) {

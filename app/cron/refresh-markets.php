@@ -28,6 +28,8 @@ try {
         require_once __DIR__ . '/../db.php';
         pf_compose();
     }
+    // keep the chart data of the biggest platforms warm (each is cached for 3 hours)
+    foreach (array_slice(pf_public()['platforms'] ?? [], 0, 12) as $pl) if (!empty($pl['llslugs'])) pf_history($pl['llslugs']);
 } catch (Throwable $e) {
     fwrite(STDERR, 'Platforms refresh failed: ' . $e->getMessage() . "\n");
     exit(1);

@@ -310,6 +310,12 @@ function run_migrations(): array
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE KEY uq_report (target_type, target_id, user_id)
         ) $E",
+        'platform_profiles' => "CREATE TABLE IF NOT EXISTS platform_profiles (
+            slug VARCHAR(40) NOT NULL PRIMARY KEY,
+            data MEDIUMTEXT NOT NULL,
+            updated_by INT UNSIGNED NULL,
+            updated_at DATETIME NULL
+        ) $E",
         // ---------- Platform directory settings (app/platforms.php, admin/platforms.php) ----------
         'platform_directory' => "CREATE TABLE IF NOT EXISTS platform_directory (
             pkey VARCHAR(80) NOT NULL PRIMARY KEY,
@@ -429,6 +435,10 @@ function run_migrations(): array
     // Forum: default categories, once
     require_once __DIR__ . '/forum.php';
     $log = array_merge($log, forum_seed());
+
+    // Review content for every platform (review pages + platform pages), once
+    require_once __DIR__ . '/profiles.php';
+    $log = array_merge($log, profiles_seed());
 
     return $log;
 }

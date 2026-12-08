@@ -56,7 +56,7 @@ function pf_fetch_llama(bool $verbose = false): int
         $id = (string)($p['defillamaId'] ?? '');
         if ($id === '') continue;
         $items['ll:' . $id] = [
-            'key' => 'll:' . $id, 'name' => (string)$p['name'], 'logo' => (string)($p['logo'] ?? ''),
+            'key' => 'll:' . $id, 'name' => (string)$p['name'], 'llslug' => pf_slugify((string)$p['name']), 'logo' => (string)($p['logo'] ?? ''),
             'url' => (string)($p['url'] ?? ''), 'chains' => array_values((array)($p['chains'] ?? [])),
             'parent' => $p['parentProtocol'] ?? null, 'listed' => (int)($p['listedAt'] ?? 0),
             'tvl' => (float)($p['tvl'] ?? 0), 'vol24' => 0.0, 'vol7' => 0.0, 'vol30' => 0.0, 'volAll' => 0.0,
@@ -75,10 +75,11 @@ function pf_fetch_llama(bool $verbose = false): int
         $k = 'll:' . ($d['defillamaId'] ?? $d['id'] ?? '');
         if (!isset($items[$k])) {
             if (($d['category'] ?? '') !== PF_CATEGORY) continue;
-            $items[$k] = ['key' => $k, 'name' => (string)($d['displayName'] ?? $d['name']), 'logo' => (string)($d['logo'] ?? ''), 'url' => '',
+            $items[$k] = ['key' => $k, 'name' => (string)($d['displayName'] ?? $d['name']), 'llslug' => (string)($d['slug'] ?? pf_slugify((string)$d['name'])), 'logo' => (string)($d['logo'] ?? ''), 'url' => '',
                 'chains' => [], 'parent' => $d['parentProtocol'] ?? null, 'listed' => 0, 'tvl' => 0.0, 'oi' => 0.0, 'fees24' => 0.0, 'fees30' => 0.0];
         }
         $it = &$items[$k];
+        if (!empty($d['slug'])) $it['llslug'] = (string)$d['slug'];
         $it['vol24'] = (float)($d['total24h'] ?? 0);
         $it['vol7'] = (float)($d['total7d'] ?? 0);
         $it['vol30'] = (float)($d['total30d'] ?? 0);
@@ -145,6 +146,11 @@ function pf_refresh_if_stale(bool $verbose = false): bool
 
 // ---------------------------------------------------------------- compose (needs the database)
 
+function pf_slugify(string $s): string
+{
+    return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s) ?: $s)), '-') ?: 'platform';
+}
+
 function pf_split_list(?string $s): array
 {
     $out = [];
@@ -186,6 +192,7 @@ function pf_review_stats(): array
 function pf_rows(?array $ov = null, bool $withHidden = true): array
 {
     require_once __DIR__ . '/reviews.php';
+    require_once __DIR__ . '/profiles.php';
     $ov = $ov ?? pf_overrides();
     $ll = is_file(PF_LLAMA_FILE) ? json_decode((string)file_get_contents(PF_LLAMA_FILE), true) : null;
     $items = $ll['items'] ?? [];
@@ -209,6 +216,7 @@ function pf_rows(?array $ov = null, bool $withHidden = true): array
         $slug = $o['review_slug'] ?? null;
         $r['review'] = $slug && isset(REVIEW_PLATFORMS[$slug]) ? $slug : null;
         $r['reviewUrl'] = $r['review'] ? review_platform_url($r['review']) : null;
+        if ($r['score'] === null && $r['review'] && ($prof = profile_get($r['review'])) && isset($prof['score'])) $r['score'] = (float)$prof['score'];
         [$r['stars'], $r['reviews']] = $r['review'] ? ($stars[$r['review']] ?? [null, 0]) : [null, 0];
         $r['desc'] = (string)($o['description'] ?? '');
         $r['hidden'] = !empty($o['hidden']);
@@ -267,7 +275,7 @@ function pf_rows(?array $ov = null, bool $withHidden = true): array
 function pf_compose(): int
 {
     [$rows, $updated] = pf_rows(null, false);
-    $keep = ['key', 'name', 'logo', 'site', 'go', 'chains', 'geos', 'geoAuto', 'score', 'stars', 'reviews', 'reviewUrl', 'desc', 'manual',
+    $keep = ['key', 'slug', 'llslugs', 'review', 'name', 'logo', 'site', 'go', 'chains', 'geos', 'geoAuto', 'score', 'stars', 'reviews', 'reviewUrl', 'desc', 'manual',
         'pinned', 'tvl', 'vol24', 'vol7', 'vol30', 'volAll', 'ch1d', 'ch7d', 'ch30d', 'oi', 'fees24', 'fees30', 'dc'];
     $slim = function (array $r) use ($keep): array {
         $o = array_intersect_key($r, array_flip($keep));
@@ -275,9 +283,17 @@ function pf_compose(): int
         return $o;
     };
     $list = [];
+    $used = [];
     foreach ($rows as $r) {
+        // page slug: the review slug (kalshi, polymarket…) or the name; unique
+        $base = $r['review'] ?: pf_slugify(str_starts_with($r['key'], 'parent#') ? substr($r['key'], 7) : $r['name']);
+        $slug = $base;
+        for ($i = 2; isset($used[$slug]); $i++) $slug = $base . '-' . $i;
+        $used[$slug] = true;
+        $r['slug'] = $slug;
+        $r['llslugs'] = $r['children'] ? array_values(array_filter(array_map(fn($c) => $c['llslug'] ?? null, $r['children']))) : (isset($r['llslug']) ? [$r['llslug']] : []);
         $o = $slim($r);
-        $o['children'] = array_map($slim, $r['children']);
+        $o['children'] = array_map(function ($c) use ($slim) { $c['llslugs'] = isset($c['llslug']) ? [$c['llslug']] : []; return $slim($c); }, $r['children']);
         $list[] = $o;
     }
     $out = ['updated' => $updated, 'composed' => time(), 'source' => 'DefiLlama', 'platforms' => $list];
@@ -344,4 +360,49 @@ function pf_money(?float $v): string
 function pf_liquidity(array $p): float
 {
     return (float)($p['oi'] > 0 ? $p['oi'] : $p['tvl']);
+}
+
+/** One platform of the public list by its page slug, with its rank (1 = biggest). */
+function pf_find(string $slug): ?array
+{
+    foreach (pf_public()['platforms'] ?? [] as $i => $p) {
+        if (($p['slug'] ?? '') === $slug) return $p + ['rank' => $i + 1];
+    }
+    return null;
+}
+
+/**
+ * Daily history from DefiLlama for a platform (several DefiLlama slugs are summed, e.g. Polymarket US + International).
+ * Returns ['volume' => [[ts, value], …], 'oi' => …, 'fees' => …, 'updated' => ts]. Cached for 3 hours.
+ */
+function pf_history(array $llslugs): array
+{
+    $llslugs = array_values(array_unique(array_filter(array_map(fn($s) => preg_replace('/[^a-z0-9.-]/', '', strtolower((string)$s)), $llslugs))));
+    $empty = ['volume' => [], 'oi' => [], 'fees' => [], 'updated' => time()];
+    if (!$llslugs) return $empty;
+    $dir = MK_CACHE_DIR . '/history';
+    if (!is_dir($dir)) @mkdir($dir, 0775, true);
+    $file = $dir . '/' . md5(implode(',', $llslugs)) . '.json';
+    if (is_file($file) && time() - filemtime($file) < 3 * 3600 && ($c = json_decode((string)file_get_contents($file), true))) return $c;
+
+    $today = strtotime('today UTC');
+    $out = $empty;
+    $any = false;
+    foreach (['volume' => 'dexs', 'oi' => 'open-interest', 'fees' => 'fees'] as $key => $type) {
+        $sum = [];
+        foreach ($llslugs as $s) {
+            $d = mk_get_json(PF_LLAMA_API . '/summary/' . $type . '/' . rawurlencode($s) . '?excludeTotalDataChartBreakdown=true', 1, 20);
+            foreach ($d['totalDataChart'] ?? [] as $pt) {
+                $ts = (int)$pt[0];
+                if ($ts >= $today) continue; // today's number is still incomplete
+                $sum[$ts] = ($sum[$ts] ?? 0) + (float)$pt[1];
+                $any = true;
+            }
+        }
+        ksort($sum);
+        foreach ($sum as $ts => $v) $out[$key][] = [$ts, round($v)];
+    }
+    if ($any || !is_file($file)) @file_put_contents($file, json_encode($out));
+    elseif (is_file($file)) { @touch($file); return json_decode((string)file_get_contents($file), true) ?: $out; }
+    return $out;
 }
