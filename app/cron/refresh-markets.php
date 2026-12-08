@@ -17,5 +17,19 @@ try {
     if ($verbose) echo json_encode($stats, JSON_PRETTY_PRINT), "\n";
 } catch (Throwable $e) {
     fwrite(STDERR, 'Refresh failed: ' . $e->getMessage() . "\n");
+    $failed = true;
+}
+
+// Platform directory (/prediction-markets): DefiLlama data once an hour, ratings/admin changes every run
+try {
+    require_once __DIR__ . '/../platforms.php';
+    pf_refresh_if_stale($verbose);
+    if (defined('DB_HOST')) {
+        require_once __DIR__ . '/../db.php';
+        pf_compose();
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Platforms refresh failed: ' . $e->getMessage() . "\n");
     exit(1);
 }
+if (!empty($failed)) exit(1);

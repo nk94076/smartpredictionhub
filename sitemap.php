@@ -13,6 +13,7 @@ $add = function (string $path, ?string $mod = null, string $freq = 'weekly', str
 
 $add('/', null, 'hourly', '1.0');
 $add('/markets', null, 'hourly', '0.9');
+$add('/prediction-markets', null, 'daily', '0.9');
 foreach (array_keys(MK_CATEGORIES) as $c) $add('/markets/' . $c, null, 'hourly', '0.7');
 foreach (array_merge(glob(__DIR__ . '/*.html') ?: [], glob(__DIR__ . '/reviews/*.html') ?: []) as $f) {
     $p = substr($f, strlen(__DIR__), -5);
@@ -28,6 +29,15 @@ foreach (['blog', 'news'] as $t) {
 }
 foreach (q("SELECT type, slug, updated_at FROM cms_posts p WHERE " . BLOG_LIVE . ' ORDER BY published_at DESC LIMIT 5000')->fetchAll() as $p) {
     $add('/' . $p['type'] . '/' . $p['slug'], substr($p['updated_at'], 0, 10), $p['type'] === 'news' ? 'monthly' : 'weekly', '0.7');
+}
+
+// Forum: index, categories and every published discussion
+require_once __DIR__ . '/app/forum.php';
+$add('/forum', null, 'hourly', '0.7');
+foreach (forum_categories() as $c) $add('/forum/c/' . $c['slug'], $c['last_activity'] ? substr($c['last_activity'], 0, 10) : null, 'daily', '0.5');
+foreach (q("SELECT t.id, t.slug, t.last_activity_at FROM forum_threads t JOIN forum_categories c ON c.id = t.category_id
+            WHERE t.status = 'published' AND c.is_active = 1 ORDER BY t.last_activity_at DESC LIMIT 20000")->fetchAll() as $t) {
+    $add(forum_thread_url($t), substr($t['last_activity_at'], 0, 10), 'weekly', '0.6');
 }
 
 header('Content-Type: application/xml; charset=utf-8');

@@ -16,6 +16,7 @@ const PERMISSIONS = [
         'seo.manage'        => ['SEO & redirects', 'Edit page titles/descriptions and manage URL redirects'],
         'settings.manage'   => ['Site settings', 'Announcement bar, social links, tracking scripts and other site-wide settings'],
         'markets.manage'    => ['Manage markets', 'Hide, pin or rename live markets, turn platforms on/off and refresh data'],
+        'platforms.manage'  => ['Platform directory', 'Edit the All Markets platform list: geos, SPH score, affiliate links, hide or add platforms'],
     ],
     'Users' => [
         'users.view'        => ['View users', 'View the user list and full profiles'],
@@ -28,6 +29,10 @@ const PERMISSIONS = [
         'reviews.view'      => ['View reviews', 'See every user review and who wrote it'],
         'reviews.manage'    => ['Moderate reviews', 'Edit, approve, revoke and restore user reviews; switch approval on/off'],
         'reviews.delete'    => ['Delete reviews', 'Permanently delete user reviews'],
+    ],
+    'Forum' => [
+        'forum.moderate'    => ['Moderate forum', 'Hide, delete, pin and lock discussions and comments; handle reports'],
+        'forum.manage'      => ['Forum settings', 'Create and edit forum categories; forum settings (approval, GIF search key)'],
     ],
     'Logs & Activity' => [
         'sessions.view'     => ['User login logs', 'View user sign-in / sign-out logs'],

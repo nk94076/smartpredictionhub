@@ -254,6 +254,80 @@ function run_migrations(): array
             INDEX idx_platform_status (platform, status, published_at),
             INDEX idx_status (status, created_at)
         ) $E",
+        // ---------- SPH Forum (app/forum.php, /forum, admin/forum.php) ----------
+        'forum_categories' => "CREATE TABLE IF NOT EXISTS forum_categories (
+            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            slug VARCHAR(60) NOT NULL UNIQUE,
+            name VARCHAR(80) NOT NULL,
+            description VARCHAR(255) NULL,
+            icon VARCHAR(40) NULL,
+            sort_order INT NOT NULL DEFAULT 0,
+            is_active TINYINT(1) NOT NULL DEFAULT 1,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ) $E",
+        'forum_threads' => "CREATE TABLE IF NOT EXISTS forum_threads (
+            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            category_id INT UNSIGNED NOT NULL,
+            user_id INT UNSIGNED NOT NULL,
+            title VARCHAR(160) NOT NULL,
+            slug VARCHAR(90) NOT NULL,
+            body TEXT NOT NULL,
+            status ENUM('published','pending','hidden') NOT NULL DEFAULT 'published',
+            is_pinned TINYINT(1) NOT NULL DEFAULT 0,
+            is_locked TINYINT(1) NOT NULL DEFAULT 0,
+            comment_count INT UNSIGNED NOT NULL DEFAULT 0,
+            view_count INT UNSIGNED NOT NULL DEFAULT 0,
+            report_count INT UNSIGNED NOT NULL DEFAULT 0,
+            ip VARCHAR(45) NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NULL,
+            last_activity_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_cat (category_id, status, last_activity_at),
+            INDEX idx_status (status, last_activity_at),
+            INDEX idx_user (user_id, created_at)
+        ) $E",
+        'forum_comments' => "CREATE TABLE IF NOT EXISTS forum_comments (
+            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            thread_id INT UNSIGNED NOT NULL,
+            user_id INT UNSIGNED NOT NULL,
+            body TEXT NOT NULL,
+            gif_url VARCHAR(500) NULL,
+            status ENUM('published','hidden') NOT NULL DEFAULT 'published',
+            report_count INT UNSIGNED NOT NULL DEFAULT 0,
+            ip VARCHAR(45) NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NULL,
+            INDEX idx_thread (thread_id, status, id),
+            INDEX idx_user (user_id, created_at),
+            INDEX idx_status (status, created_at)
+        ) $E",
+        'forum_reports' => "CREATE TABLE IF NOT EXISTS forum_reports (
+            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            target_type ENUM('thread','comment') NOT NULL,
+            target_id INT UNSIGNED NOT NULL,
+            user_id INT UNSIGNED NOT NULL,
+            reason VARCHAR(255) NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_report (target_type, target_id, user_id)
+        ) $E",
+        // ---------- Platform directory settings (app/platforms.php, admin/platforms.php) ----------
+        'platform_directory' => "CREATE TABLE IF NOT EXISTS platform_directory (
+            pkey VARCHAR(80) NOT NULL PRIMARY KEY,
+            name VARCHAR(120) NULL,
+            logo VARCHAR(255) NULL,
+            site_url VARCHAR(255) NULL,
+            affiliate_url VARCHAR(500) NULL,
+            geos VARCHAR(255) NULL,
+            sph_score DECIMAL(3,1) NULL,
+            review_slug VARCHAR(40) NULL,
+            chains VARCHAR(255) NULL,
+            description VARCHAR(255) NULL,
+            is_manual TINYINT(1) NOT NULL DEFAULT 0,
+            hidden TINYINT(1) NOT NULL DEFAULT 0,
+            pinned TINYINT(1) NOT NULL DEFAULT 0,
+            updated_by INT UNSIGNED NULL,
+            updated_at DATETIME NULL
+        ) $E",
         'cms_redirects' => "CREATE TABLE IF NOT EXISTS cms_redirects (
             id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
             from_path VARCHAR(190) NOT NULL UNIQUE,
@@ -347,6 +421,14 @@ function run_migrations(): array
 
     // One-time fix for menu links that pointed at placeholder pages (also inside admin-edited copies)
     $log = array_merge($log, cms_fix_menu_links_v1());
+
+    // Platform directory: manual platforms (not on DefiLlama) + default geos, once
+    require_once __DIR__ . '/platforms.php';
+    $log = array_merge($log, pf_seed());
+
+    // Forum: default categories, once
+    require_once __DIR__ . '/forum.php';
+    $log = array_merge($log, forum_seed());
 
     return $log;
 }

@@ -37,6 +37,7 @@ auth_page_start('My Account', 'Your Smart Prediction Hub account.', ['label' => 
             <div class="acc-nav">
                 <a href="account.php" class="active"><i class="fa-regular fa-user"></i> My account</a>
                 <a href="reviews.php"><i class="fa-regular fa-star"></i> My reviews<?= $reviewCount ? ' (' . $reviewCount . ')' : '' ?></a>
+                <a href="/forum"><i class="fa-regular fa-comments"></i> Forum</a>
                 <a href="/platform"><i class="fa-solid fa-ranking-star"></i> All platforms</a>
             </div>
         </div>

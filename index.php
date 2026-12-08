@@ -29,6 +29,9 @@ if (preg_match('~^/(app|includes|deploy|\.git)(/|$)|^/(admin|user)/includes/|/\.
 
 if (preg_match('~^/event/([A-Za-z0-9_-]+)/?$~', $path, $m)) $run('/event.php', ['id' => $m[1]]);
 if (preg_match('~^/markets/([a-z]+)/?$~', $path, $m)) $run('/markets.php', ['category' => $m[1]]);
+if (preg_match('~^/forum/c/([a-z0-9-]+)/?$~', $path, $m)) $run('/forum.php', ['c' => $m[1]]);
+if (preg_match('~^/forum/t/([0-9]+)(-[a-z0-9-]*)?/?$~', $path, $m)) $run('/forum.php', ['t' => $m[1]]);
+if (preg_match('~^/forum/new/?$~', $path)) $run('/forum.php', ['new' => '1']);
 if (preg_match('~^/(blog|news)/?$~', $path, $m)) $run('/posts.php', ['type' => $m[1]]);
 if (preg_match('~^/(blog|news)/category/([a-z0-9-]+)/?$~', $path, $m)) $run('/posts.php', ['type' => $m[1], 'category' => $m[2]]);
 if (preg_match('~^/(blog|news)/([a-z0-9-]+)/?$~', $path, $m)) $run('/article.php', ['type' => $m[1], 'slug' => $m[2]]);
