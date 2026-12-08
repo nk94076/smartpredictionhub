@@ -15,6 +15,7 @@ function nav_items(): array
         ['key' => 'pages', 'label' => 'Pages', 'href' => 'pages.php', 'icon' => 'file', 'show' => can('pages.edit') || can('seo.manage')],
         ['key' => 'chrome', 'label' => 'Header & Footer', 'href' => 'page-edit.php?p=' . rawurlencode('@chrome'), 'icon' => 'panel', 'show' => can('pages.edit')],
         ['key' => 'markets', 'label' => 'Markets', 'href' => 'markets.php', 'icon' => 'trend', 'show' => can('markets.manage')],
+        ['key' => 'platforms', 'label' => 'Platforms', 'href' => 'platforms.php', 'icon' => 'chart', 'show' => can('platforms.manage')],
         ['key' => 'redirects', 'label' => 'Redirects', 'href' => 'redirects.php', 'icon' => 'link', 'show' => can('seo.manage')],
         ['key' => 'settings', 'label' => 'Site Settings', 'href' => 'settings.php', 'icon' => 'settings', 'show' => can('settings.manage')],
         ['section' => 'Users'],

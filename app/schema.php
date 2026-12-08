@@ -254,6 +254,24 @@ function run_migrations(): array
             INDEX idx_platform_status (platform, status, published_at),
             INDEX idx_status (status, created_at)
         ) $E",
+        // ---------- Platform directory settings (app/platforms.php, admin/platforms.php) ----------
+        'platform_directory' => "CREATE TABLE IF NOT EXISTS platform_directory (
+            pkey VARCHAR(80) NOT NULL PRIMARY KEY,
+            name VARCHAR(120) NULL,
+            logo VARCHAR(255) NULL,
+            site_url VARCHAR(255) NULL,
+            affiliate_url VARCHAR(500) NULL,
+            geos VARCHAR(255) NULL,
+            sph_score DECIMAL(3,1) NULL,
+            review_slug VARCHAR(40) NULL,
+            chains VARCHAR(255) NULL,
+            description VARCHAR(255) NULL,
+            is_manual TINYINT(1) NOT NULL DEFAULT 0,
+            hidden TINYINT(1) NOT NULL DEFAULT 0,
+            pinned TINYINT(1) NOT NULL DEFAULT 0,
+            updated_by INT UNSIGNED NULL,
+            updated_at DATETIME NULL
+        ) $E",
         'cms_redirects' => "CREATE TABLE IF NOT EXISTS cms_redirects (
             id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
             from_path VARCHAR(190) NOT NULL UNIQUE,
@@ -347,6 +365,10 @@ function run_migrations(): array
 
     // One-time fix for menu links that pointed at placeholder pages (also inside admin-edited copies)
     $log = array_merge($log, cms_fix_menu_links_v1());
+
+    // Platform directory: manual platforms (not on DefiLlama) + default geos, once
+    require_once __DIR__ . '/platforms.php';
+    $log = array_merge($log, pf_seed());
 
     return $log;
 }

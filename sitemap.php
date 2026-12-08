@@ -13,6 +13,7 @@ $add = function (string $path, ?string $mod = null, string $freq = 'weekly', str
 
 $add('/', null, 'hourly', '1.0');
 $add('/markets', null, 'hourly', '0.9');
+$add('/prediction-markets', null, 'daily', '0.9');
 foreach (array_keys(MK_CATEGORIES) as $c) $add('/markets/' . $c, null, 'hourly', '0.7');
 foreach (array_merge(glob(__DIR__ . '/*.html') ?: [], glob(__DIR__ . '/reviews/*.html') ?: []) as $f) {
     $p = substr($f, strlen(__DIR__), -5);
