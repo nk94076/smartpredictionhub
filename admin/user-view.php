@@ -38,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             break;
         case 'delete':
             q('DELETE FROM user_sessions WHERE user_id = ?', [$id]);
+            q('DELETE FROM platform_reviews WHERE user_id = ?', [$id]);
             q('DELETE FROM users WHERE id = ?', [$id]);
             audit('user.delete', 'user', $id, $user['name'] . ' <' . $user['email'] . '>');
             flash('success', 'User permanently deleted.');
@@ -144,6 +145,30 @@ layout_start($user['name'], 'users', '<a href="users.php">Users</a> / User detai
         </dl></div>
     </div>
 </div>
+
+<?php if (can('reviews.view')):
+    require_once __DIR__ . '/../app/reviews.php';
+    $memberReviews = q('SELECT id, platform, rating, title, body, status, created_at FROM platform_reviews WHERE user_id = ? ORDER BY created_at DESC', [$id])->fetchAll(); ?>
+<div class="card mb">
+    <div class="card-head"><h2>Reviews by this member</h2><a class="btn btn-soft btn-sm" href="reviews.php?q=<?= e(rawurlencode($user['email'])) ?>">Open in Reviews</a></div>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Platform</th><th>Rating</th><th>Review</th><th>Status</th><th>Date</th><th></th></tr></thead>
+        <tbody>
+        <?php if (!$memberReviews): ?><tr><td colspan="6" class="empty">No reviews written yet.</td></tr><?php endif; ?>
+        <?php foreach ($memberReviews as $mr): ?>
+            <tr>
+                <td class="nowrap"><a href="<?= e(review_platform_url($mr['platform'])) ?>" target="_blank" rel="noopener"><?= e(review_platform_name($mr['platform'])) ?></a></td>
+                <td class="nowrap"><span class="rv-stars"><?= str_repeat('★', (int)$mr['rating']) ?><span><?= str_repeat('★', 5 - (int)$mr['rating']) ?></span></span></td>
+                <td class="rv-text"><?php if ($mr['title']): ?><strong><?= e($mr['title']) ?></strong><?php endif; ?><p><?= e(mb_strimwidth($mr['body'], 0, 140, '…')) ?></p></td>
+                <td class="nowrap"><span class="badge <?= $mr['status'] === 'published' ? 'b-green' : ($mr['status'] === 'pending' ? 'b-amber' : 'b-red') ?>"><?= e(review_status_label($mr['status'])) ?></span></td>
+                <td class="nowrap"><?= e(fmt_dt($mr['created_at'], 'd M Y')) ?></td>
+                <td class="text-right"><?php if (can('reviews.manage')): ?><a class="btn btn-light btn-icon" href="review-edit.php?id=<?= (int)$mr['id'] ?>" title="Edit"><?= icon('edit', 15) ?></a><?php endif; ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table></div>
+</div>
+<?php endif; ?>
 
 <div class="card">
     <div class="card-head"><h2>Login / logout history</h2><span class="muted small"><?= $totalSessions ?> sessions · <?= $activeSessions ?> active</span></div>

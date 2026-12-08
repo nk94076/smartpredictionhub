@@ -26,7 +26,9 @@ if ($tab === 'actions') {
 $labels = [
     'auth.login' => ['Logged in', 'b-green'], 'auth.logout' => ['Logged out', 'b-gray'], 'auth.session_expired' => ['Session expired', 'b-gray'],
     'user.impersonate' => ['Login as user', 'b-purple'], 'user.block' => ['Blocked user', 'b-red'], 'user.unblock' => ['Unblocked user', 'b-green'],
-    'user.force_logout' => ['Force logout user', 'b-amber'], 'user.delete' => ['Deleted user', 'b-red'], 'users.export' => ['Exported users', 'b-blue'],
+    'user.force_logout' => ['Force logout user', 'b-amber'], 'user.delete' => ['Deleted user', 'b-red'],
+    'review.approve' => ['Approved review', 'b-green'], 'review.restore' => ['Restored review', 'b-green'], 'review.revoke' => ['Revoked review', 'b-red'],
+    'review.update' => ['Edited review', 'b-purple'], 'review.delete' => ['Deleted review', 'b-red'], 'reviews.setting' => ['Review approval setting', 'b-blue'], 'users.export' => ['Exported users', 'b-blue'],
     'admin.create' => ['Created admin', 'b-purple'], 'admin.update' => ['Updated admin', 'b-purple'], 'admin.delete' => ['Deleted admin', 'b-red'],
     'admin.activate' => ['Enabled admin', 'b-green'], 'admin.deactivate' => ['Disabled admin', 'b-red'], 'admin.force_logout' => ['Force logout admin', 'b-amber'],
     'role.create' => ['Created role', 'b-purple'], 'role.update' => ['Updated role', 'b-purple'], 'role.delete' => ['Deleted role', 'b-red'],

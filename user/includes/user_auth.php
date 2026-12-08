@@ -15,6 +15,24 @@ function send_user_headers(): void
     header('Cache-Control: no-store, max-age=0');
 }
 
+/**
+ * Where to send the user after signing in / registering: the ?next= page they came from
+ * (same-site paths only, e.g. a review page), otherwise $default.
+ */
+function user_next_url(string $default): string
+{
+    $n = (string)($_POST['next'] ?? $_GET['next'] ?? '');
+    if ($n !== '' && preg_match('~^/(?![/\\\\])[A-Za-z0-9/_.\-?=&#%]*$~', $n) && strpos($n, '/user/logout') !== 0) return $n;
+    return $default;
+}
+
+/** Hidden form field that keeps ?next= through a POST. */
+function user_next_field(): string
+{
+    $n = user_next_url('');
+    return $n === '' ? '' : '<input type="hidden" name="next" value="' . e($n) . '">';
+}
+
 /** Small PHP session used only for CSRF tokens on form pages */
 function user_session_start(): void
 {
@@ -158,7 +176,7 @@ function auth_page_start(string $title, string $description, array $headerAction
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <link rel="stylesheet" href="assets/auth.css?v=1">
+    <link rel="stylesheet" href="assets/auth.css?v=2">
 </head>
 <body>
 <?= $beforeHeader ?>

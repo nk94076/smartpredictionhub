@@ -4,7 +4,7 @@ send_user_headers();
 user_session_start();
 capture_first_touch();
 
-if (current_user()) { redirect('account.php'); }
+if (current_user()) { redirect(user_next_url('account.php')); }
 
 $message = '';
 $v = ['first' => '', 'last' => '', 'email' => '', 'updates' => false, 'terms' => false];
@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $uid = (int)db()->lastInsertId();
         session_regenerate_id(true);
         start_user_session($uid);
-        redirect('account.php?welcome=1');
+        redirect(user_next_url('account.php?welcome=1'));
     }
 }
 
@@ -79,13 +79,13 @@ auth_page_start('Create Account', 'Create your Smart Prediction Hub account.', [
                     <h2>Create your account</h2>
                     <p>Set up your Smart Prediction Hub profile.</p>
                 </div>
-                <a class="auth-switch" href="login.php">Already a member? Sign in →</a>
+                <a class="auth-switch" href="login.php<?= user_next_url('') !== '' ? '?next=' . e(rawurlencode(user_next_url(''))) : '' ?>">Already a member? Sign in →</a>
             </div>
 
             <?= auth_message($message) ?>
 
             <form id="signupForm" method="post" action="register.php" novalidate>
-                <?= csrf_field() ?>
+                <?= csrf_field() ?><?= user_next_field() ?>
                 <div class="hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
                 <div class="form-grid">
                     <div class="form-group"><label for="firstName">First name</label>
@@ -117,7 +117,7 @@ auth_page_start('Create Account', 'Create your Smart Prediction Hub account.', [
             <div class="social-auth">
                 <a href="/coming-soon"><i class="fa-brands fa-google"></i> Google</a>
             </div>
-            <div class="form-note">Already have an account? <a href="login.php">Sign in</a>.</div>
+            <div class="form-note">Already have an account? <a href="login.php<?= user_next_url('') !== '' ? '?next=' . e(rawurlencode(user_next_url(''))) : '' ?>">Sign in</a>.</div>
         </div>
     </div>
 </section>

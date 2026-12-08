@@ -20,6 +20,7 @@ function nav_items(): array
         ['section' => 'Users'],
         ['key' => 'users', 'label' => 'All Users', 'href' => 'users.php', 'icon' => 'users', 'show' => can('users.view')],
         ['key' => 'sessions', 'label' => 'Login Logs', 'href' => 'sessions.php', 'icon' => 'clock', 'show' => can('sessions.view')],
+        ['key' => 'reviews', 'label' => 'Reviews', 'href' => 'reviews.php', 'icon' => 'star', 'show' => can('reviews.view'), 'badge' => 'reviews_pending'],
         ['section' => 'Administration', 'super' => true],
         ['key' => 'admins', 'label' => 'Admins', 'href' => 'admins.php', 'icon' => 'shield', 'show' => is_super()],
         ['key' => 'roles', 'label' => 'Roles & Permissions', 'href' => 'roles.php', 'icon' => 'key', 'show' => is_super()],
@@ -29,6 +30,16 @@ function nav_items(): array
         ['section' => 'Account'],
         ['key' => 'profile', 'label' => 'My Profile', 'href' => 'profile.php', 'icon' => 'settings', 'show' => true],
     ];
+}
+
+/** Reviews waiting for approval (sidebar badge). 0 if the table is not there yet. */
+function nav_pending_reviews(): int
+{
+    try {
+        return (int)q("SELECT COUNT(*) FROM platform_reviews WHERE status = 'pending'")->fetchColumn();
+    } catch (Throwable $e) {
+        return 0;
+    }
 }
 
 function layout_start(string $title, string $active, string $subtitle = '', string $actions = ''): void
@@ -99,7 +110,7 @@ function layout_start(string $title, string $active, string $subtitle = '', stri
                 <div class="nav-section"><?= e($it['section']) ?></div>
             <?php else: ?>
                 <a class="nav-link<?= $active === $it['key'] ? ' active' : '' ?>" href="<?= e($it['href']) ?>" data-tip="<?= e($it['label']) ?>">
-                    <?= icon($it['icon'], 19) ?><span><?= e($it['label']) ?></span>
+                    <?= icon($it['icon'], 19) ?><span><?= e($it['label']) ?></span><?php if (($it['badge'] ?? '') === 'reviews_pending' && ($n = nav_pending_reviews())): ?><b class="nav-badge" title="<?= $n ?> waiting for approval"><?= $n ?></b><?php endif; ?>
                 </a>
             <?php endif; ?>
         <?php endforeach; ?>

@@ -9,6 +9,7 @@ if (!$user) { redirect('login.php'); }
 $sessions = q('SELECT login_at, logout_at, city, country, device, browser, os FROM user_sessions
                WHERE user_id = ? AND impersonated_by IS NULL ORDER BY id DESC LIMIT 5', [$user['id']])->fetchAll();
 $firstName = explode(' ', trim($user['name']))[0];
+$reviewCount = (int)q('SELECT COUNT(*) FROM platform_reviews WHERE user_id = ?', [$user['id']])->fetchColumn();
 
 $banner = '';
 if ($user['impersonated_by']) {
@@ -33,7 +34,11 @@ auth_page_start('My Account', 'Your Smart Prediction Hub account.', ['label' => 
                 <div class="acc-stat"><small>Total sign-ins</small><strong><?= (int)$user['login_count'] ?></strong></div>
                 <div class="acc-stat"><small>Last sign-in</small><strong><?= e(fmt_dt($user['last_login_at'], 'd M, h:i A')) ?></strong></div>
             </div>
-            <div class="auth-mini-card"><small>SMARTER RESEARCH</small><strong>One account. Your saved prediction-market research.</strong></div>
+            <div class="acc-nav">
+                <a href="account.php" class="active"><i class="fa-regular fa-user"></i> My account</a>
+                <a href="reviews.php"><i class="fa-regular fa-star"></i> My reviews<?= $reviewCount ? ' (' . $reviewCount . ')' : '' ?></a>
+                <a href="/platform"><i class="fa-solid fa-ranking-star"></i> All platforms</a>
+            </div>
         </div>
 
         <div class="auth-form-card">

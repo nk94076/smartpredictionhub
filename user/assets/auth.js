@@ -26,6 +26,12 @@ document.addEventListener('DOMContentLoaded', function () {
         if (btn) { setTimeout(function () { btn.disabled = true; }, 0); }
     }
 
+    document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            if (!window.confirm(f.getAttribute('data-confirm'))) { e.preventDefault(); }
+        });
+    });
+
     var login = document.getElementById('loginForm');
     if (login) {
         login.addEventListener('submit', function (e) {

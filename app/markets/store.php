@@ -93,8 +93,7 @@ function mk_query(array $events, array $q): array
 
     $defaultSort = ['trending' => 'volume24', 'breaking' => 'move', 'new' => 'new', 'ending' => 'ends'][$tab] ?? 'volume';
     $sort = $q['sort'] ?? $defaultSort;
-    $dir = ($q['dir'] ?? '') === 'asc' ? 1 : (($q['dir'] ?? '') === 'desc' ? -1 : ($sort === 'ends' ? 1 : -1));
-    $key = [
+    $keys = [
         'volume'    => fn($e) => $e['volume'],
         'volume24'  => fn($e) => $e['volume24'],
         'liquidity' => fn($e) => $e['liquidity'],
@@ -104,7 +103,10 @@ function mk_query(array $events, array $q): array
         'ends'      => fn($e) => $e['end'] ? strtotime($e['end']) : PHP_INT_MAX,
         'new'       => fn($e) => $e['created'] ? strtotime($e['created']) : 0,
         'platforms' => fn($e) => count($e['platforms']) * 1e15 + $e['volume'],
-    ][$sort] ?? fn($e) => $e['volume'];
+    ];
+    if (!is_string($sort) || !isset($keys[$sort])) $sort = $defaultSort; // unknown value: never echo user input back
+    $key = $keys[$sort];
+    $dir = ($q['dir'] ?? '') === 'asc' ? 1 : (($q['dir'] ?? '') === 'desc' ? -1 : ($sort === 'ends' ? 1 : -1));
     usort($events, fn($a, $b) => $dir * ($key($a) <=> $key($b)));
     if (!isset($q['sort'])) { // pinned markets first on the default order
         usort($events, fn($a, $b) => (int)!empty($b['pinned']) <=> (int)!empty($a['pinned']));

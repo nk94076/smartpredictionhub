@@ -25,6 +25,11 @@
         });
     });
 
+    // ---------- Checkbox that saves its form right away: <input data-autosubmit> ----------
+    document.querySelectorAll('input[data-autosubmit]').forEach(function (i) {
+        i.addEventListener('change', function () { if (i.form) i.form.submit(); });
+    });
+
     // ---------- Confirm dialogs: <form data-confirm="..."> ----------
     document.querySelectorAll('form[data-confirm]').forEach(function (f) {
         f.addEventListener('submit', function (e) {
