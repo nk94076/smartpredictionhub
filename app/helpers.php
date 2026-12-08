@@ -26,6 +26,33 @@ function client_ip(): string
     return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
 }
 
+/**
+ * Trusted IPs and emails are never blocked or rate-limited (admin login, member login, sign-up).
+ * Managed in Admin → Security → Blocked IPs, or with: php app/cron/admin-tool.php trust-ip <ip>
+ * Stored as secret_* settings so they never reach the public settings cache.
+ */
+function sec_trusted_list(string $key): array
+{
+    static $cache = [];
+    if (!isset($cache[$key])) {
+        try {
+            $v = (string)q('SELECT v FROM cms_settings WHERE k = ?', [$key])->fetchColumn();
+        } catch (Throwable $e) { $v = ''; }
+        $cache[$key] = array_values(array_filter(array_map(fn($x) => strtolower(trim($x)), preg_split('/[\s,]+/', $v) ?: [])));
+    }
+    return $cache[$key];
+}
+
+function sec_trusted_ip(string $ip): bool
+{
+    return $ip !== '' && in_array(strtolower($ip), sec_trusted_list('secret_trusted_ips'), true);
+}
+
+function sec_trusted_email(string $email): bool
+{
+    return $email !== '' && in_array(strtolower(trim($email)), sec_trusted_list('secret_trusted_emails'), true);
+}
+
 function redirect(string $to): void
 {
     header('Location: ' . $to);

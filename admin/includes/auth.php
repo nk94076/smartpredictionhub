@@ -42,6 +42,7 @@ function take_flashes(): array
 /* ---------------- Admin IP blocking ---------------- */
 function ip_blocked_until(string $ip): ?string
 {
+    if (sec_trusted_ip($ip)) return null;
     $v = q('SELECT blocked_until FROM admin_ip_blocks WHERE ip = ? AND blocked_until > NOW()', [$ip])->fetchColumn();
     return $v ?: null;
 }
@@ -49,6 +50,7 @@ function ip_blocked_until(string $ip): ?string
 /** Register a failed attempt. Returns attempts left (0 = now blocked). Row lock makes it race-safe. */
 function register_failed_attempt(string $ip): int
 {
+    if (sec_trusted_ip($ip)) return MAX_LOGIN_ATTEMPTS;
     $pdo = db();
     $pdo->beginTransaction();
     try {

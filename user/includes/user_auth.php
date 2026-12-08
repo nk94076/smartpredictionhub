@@ -142,6 +142,7 @@ function end_user_session(string $type = 'manual', bool $clearCookie = true): ?a
 /* ---------------- Rate limits ---------------- */
 function user_login_rate_limited(string $ip): bool
 {
+    if (sec_trusted_ip($ip)) return false;
     return (int)q('SELECT COUNT(*) FROM user_login_attempts WHERE ip = ? AND success = 0 AND created_at > NOW() - INTERVAL 15 MINUTE', [$ip])->fetchColumn()
         >= USER_MAX_FAILED_LOGINS;
 }
@@ -153,6 +154,7 @@ function log_user_attempt(string $ip, string $email, bool $success): void
 
 function registration_rate_limited(string $ip): bool
 {
+    if (sec_trusted_ip($ip)) return false;
     return (int)q('SELECT COUNT(*) FROM users WHERE reg_ip = ? AND created_at > NOW() - INTERVAL 1 HOUR', [$ip])->fetchColumn() >= USER_MAX_REG_PER_HOUR;
 }
 
@@ -161,7 +163,7 @@ function user_password_login(string $email, string $pass, bool $remember = true)
 {
     $ip = client_ip();
     $email = strtolower(trim($email));
-    if (user_login_rate_limited($ip)) return [false, 'Too many failed attempts. Please try again in 15 minutes.'];
+    if (user_login_rate_limited($ip) && !sec_trusted_email($email)) return [false, 'Too many failed attempts. Please try again in 15 minutes.'];
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $pass === '' || strlen($pass) > 256) return [false, 'Please enter a valid email address and password.'];
     $user = q('SELECT id, password_hash, status FROM users WHERE email = ? LIMIT 1', [$email])->fetch();
     $hash = $user['password_hash'] ?? '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';

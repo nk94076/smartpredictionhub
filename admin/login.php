@@ -11,6 +11,8 @@ $info         = isset($_GET['expired']) ? 'Your session expired. Please sign in 
 $info         = isset($_GET['logout']) ? 'You have been signed out.' : $info;
 $blockedUntil = ip_blocked_until($ip);
 $left         = null;
+// a trusted admin email (Admin → Security → Blocked IPs) is never locked out
+if ($blockedUntil && $_SERVER['REQUEST_METHOD'] === 'POST' && sec_trusted_email((string)($_POST['username'] ?? ''))) $blockedUntil = null;
 
 if (!$blockedUntil && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim((string)($_POST['username'] ?? ''));
@@ -23,7 +25,8 @@ if (!$blockedUntil && $_SERVER['REQUEST_METHOD'] === 'POST') {
         log_admin_login($ip, $username, false);
         $error = 'Invalid username or password.';
     } else {
-        $user = q('SELECT id, username, password_hash, session_version FROM admin_users WHERE username = ? AND is_active = 1 LIMIT 1', [$username])->fetch();
+        // sign in with the username or the admin's email address
+        $user = q("SELECT id, username, password_hash, session_version FROM admin_users WHERE (username = ? OR (email IS NOT NULL AND email <> '' AND email = ?)) AND is_active = 1 LIMIT 1", [$username, strtolower($username)])->fetch();
 
         // Verify a hash even when the user doesn't exist (prevents username timing leaks)
         $hash = $user['password_hash'] ?? '$2y$12$QNOwP7YTqFT6QQDvETbetOWeWPzhiPXe/h.okzHIrtMGKdTZebX5i';
@@ -31,6 +34,7 @@ if (!$blockedUntil && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($ok) {
             clear_failed_attempts($ip);
+            $username = $user['username'];
             log_admin_login($ip, $username, true);
             if (password_needs_rehash($user['password_hash'], PASSWORD_BCRYPT, ['cost' => 12])) {
                 q('UPDATE admin_users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]), $user['id']]);
@@ -47,7 +51,7 @@ if (!$blockedUntil && $_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('dashboard.php');
         }
 
-        $left = register_failed_attempt($ip);
+        $left = sec_trusted_email($username) ? MAX_LOGIN_ATTEMPTS : register_failed_attempt($ip);
         log_admin_login($ip, $username, false);
         usleep(random_int(300000, 700000));
         $error = 'Invalid username or password.';
@@ -101,7 +105,7 @@ if (!$blockedUntil && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?= csrf_field() ?>
                 <div class="hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
                 <div class="field">
-                    <label class="lbl" for="username">Username</label>
+                    <label class="lbl" for="username">Username or email</label>
                     <input type="text" id="username" name="username" maxlength="50" required autofocus autocomplete="username" value="<?= e($_POST['username'] ?? '') ?>">
                 </div>
                 <div class="field">
