@@ -254,6 +254,43 @@ function run_migrations(): array
             INDEX idx_platform_status (platform, status, published_at),
             INDEX idx_status (status, created_at)
         ) $E",
+        // ---------- Visitor tracking (api/track.php, admin/analytics.php) ----------
+        'site_visits' => "CREATE TABLE IF NOT EXISTS site_visits (
+            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            visitor_id CHAR(22) NOT NULL,
+            session_id CHAR(22) NOT NULL,
+            user_id INT UNSIGNED NULL,
+            is_new TINYINT(1) NOT NULL DEFAULT 0,
+            is_entry TINYINT(1) NOT NULL DEFAULT 0,
+            path VARCHAR(500) NOT NULL,
+            title VARCHAR(255) NULL,
+            referrer VARCHAR(500) NULL,
+            ref_host VARCHAR(190) NULL,
+            source VARCHAR(100) NULL,
+            medium VARCHAR(60) NULL,
+            campaign VARCHAR(150) NULL,
+            term VARCHAR(150) NULL,
+            ip VARCHAR(45) NULL,
+            country VARCHAR(80) NULL,
+            country_code CHAR(2) NULL,
+            region VARCHAR(80) NULL,
+            city VARCHAR(80) NULL,
+            device VARCHAR(20) NULL,
+            browser VARCHAR(40) NULL,
+            os VARCHAR(40) NULL,
+            screen VARCHAR(20) NULL,
+            lang VARCHAR(20) NULL,
+            user_agent VARCHAR(255) NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_time (created_at),
+            INDEX idx_visitor (visitor_id, created_at),
+            INDEX idx_session (session_id),
+            INDEX idx_ip (ip),
+            INDEX idx_path (path(120)),
+            INDEX idx_source (source, created_at),
+            INDEX idx_country (country_code, created_at),
+            INDEX idx_user (user_id)
+        ) $E",
         // ---------- SPH Forum (app/forum.php, /forum, admin/forum.php) ----------
         'forum_categories' => "CREATE TABLE IF NOT EXISTS forum_categories (
             id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -379,6 +416,36 @@ function run_migrations(): array
         $pdo->exec("ALTER TABLE users ADD COLUMN marketing_opt_in TINYINT(1) NOT NULL DEFAULT 0 AFTER status");
         $log[] = 'Column added: users.marketing_opt_in';
     }
+    // Profile, email verification and Google sign-in (user/account.php, user/google.php)
+    $userCols = [
+        'email_verified_at' => 'DATETIME NULL',
+        'verify_token_hash' => 'CHAR(64) NULL',
+        'verify_sent_at'    => 'DATETIME NULL',
+        'reset_token_hash'  => 'CHAR(64) NULL',
+        'reset_sent_at'     => 'DATETIME NULL',
+        'google_id'         => 'VARCHAR(64) NULL',
+        'avatar_url'        => 'VARCHAR(500) NULL',
+        'username'          => 'VARCHAR(40) NULL',
+        'bio'               => 'VARCHAR(600) NULL',
+        'location'          => 'VARCHAR(100) NULL',
+        'website'           => 'VARCHAR(255) NULL',
+        'socials'           => 'TEXT NULL',
+        'trader_level'      => 'VARCHAR(30) NULL',
+        'platforms_used'    => 'VARCHAR(255) NULL',
+        'profile_public'    => 'TINYINT(1) NOT NULL DEFAULT 1',
+        'has_password'      => 'TINYINT(1) NOT NULL DEFAULT 1',
+    ];
+    foreach ($userCols as $col => $def) {
+        if (!column_exists('users', $col)) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN $col $def");
+            $log[] = "Column added: users.$col";
+        }
+    }
+    foreach (['uq_google' => 'UNIQUE INDEX uq_google (google_id)', 'uq_username' => 'UNIQUE INDEX uq_username (username)'] as $idx => $sql) {
+        if (!q('SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?', ['users', $idx])->fetchColumn()) {
+            $pdo->exec("ALTER TABLE users ADD $sql");
+        }
+    }
 
     // Default roles (first run only)
     if ((int)q('SELECT COUNT(*) FROM admin_roles')->fetchColumn() === 0) {
@@ -439,6 +506,15 @@ function run_migrations(): array
     // Review content for every platform (review pages + platform pages), once
     require_once __DIR__ . '/profiles.php';
     $log = array_merge($log, profiles_seed());
+
+    // Analytics permission for the Manager role, once
+    if (q("SELECT v FROM cms_settings WHERE k = 'analytics_v1'")->fetchColumn() !== '1') {
+        $mid = q("SELECT id FROM admin_roles WHERE name = 'Manager'")->fetchColumn();
+        if ($mid) q("INSERT IGNORE INTO admin_role_permissions (role_id, perm) VALUES (?, 'analytics.view')", [$mid]);
+        q("INSERT INTO cms_settings (k, v) VALUES ('analytics_v1', '1') ON DUPLICATE KEY UPDATE v = '1'");
+    }
+    // keep a year of visit data
+    q('DELETE FROM site_visits WHERE created_at < NOW() - INTERVAL 400 DAY LIMIT 50000');
 
     return $log;
 }

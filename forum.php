@@ -6,12 +6,14 @@
 define('SPH_APP', true);
 require __DIR__ . '/app/forum.php';
 require __DIR__ . '/user/includes/user_auth.php';
+require_once __DIR__ . '/app/accounts.php';
 user_session_start();
 capture_first_touch();
 
 $user = current_user();
 $adminView = $user && !empty($user['impersonated_by']);
 $canPost = $user && !$adminView;
+$canWrite = !$adminView; // guests see the forms too — they sign in from a pop-up when they press Post
 $uid = $user ? (int)$user['id'] : 0;
 
 $h = 'sph_h';
@@ -58,6 +60,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif (!$canPost) {
         $errors[] = $adminView ? 'You are viewing this account as an admin — posting is turned off. Use Admin → Forum instead.' : 'Please sign in to post.';
+    } elseif (in_array($action, ['thread', 'comment'], true) && empty($user['email_verified_at']) && sph_db_setting('require_verified_post') === '1') {
+        $errors[] = 'Please confirm your email first — we sent a link to ' . $user['email'] . '. You can send it again from your dashboard.';
     } elseif ($action === 'thread') {
         [$form, $err] = forum_validate_thread($_POST);
         if (!$err && forum_recent_count($uid, 'threads') >= 5) $err = 'You have started 5 discussions in the last hour. Please wait a little before posting again.';
@@ -174,7 +178,8 @@ $threadItem = function (array $t) use ($h, $avatar): string {
 };
 
 $extraHead = '<link rel="stylesheet" href="/assets/forum.css?v=' . @filemtime(__DIR__ . '/assets/forum.css') . '">';
-$extraScripts = '<script src="/assets/forum.js?v=' . @filemtime(__DIR__ . '/assets/forum.js') . '" defer></script>';
+$extraScripts = '<script src="/assets/sph-auth.js?v=' . @filemtime(__DIR__ . '/assets/sph-auth.js') . '" defer></script>'
+    . '<script src="/assets/forum.js?v=' . @filemtime(__DIR__ . '/assets/forum.js') . '" defer></script>';
 $site = sph_setting('site_name', 'Smart Prediction Hub');
 $robots = '';
 $jsonLd = null;
@@ -263,7 +268,7 @@ if ($view === 'missing'): ?>
     <div class="mk-crumbs"><a href="/">Home</a> / <a href="/forum">Forum</a> / <a href="/forum/c/<?= $h(rawurlencode($t['cat_slug'])) ?>"><?= $h($t['cat_name']) ?></a></div>
     <h1 class="fr-title"><?= $h($t['title']) ?></h1>
     <div class="fr-hero-meta">
-        <span><?= $avatar($t['author']) ?> <?= $h(forum_author($t['author'])) ?></span>
+        <span><?= $avatar($t['author']) ?> <a class="fr-author" href="/user/profile.php?id=<?= (int)$t['user_id'] ?>"><?= $h(forum_author($t['author'])) ?></a></span>
         <span><i class="fa-regular fa-clock"></i> <time datetime="<?= $h(date('c', strtotime($t['created_at']))) ?>"><?= $h(forum_ago($t['created_at'])) ?></time></span>
         <span><i class="fa-regular fa-comment"></i> <?= (int)$t['comment_count'] ?> <?= (int)$t['comment_count'] === 1 ? 'comment' : 'comments' ?></span>
         <span><i class="fa-regular fa-eye"></i> <?= number_format((int)$t['view_count']) ?> <?= (int)$t['view_count'] === 1 ? 'view' : 'views' ?></span>
@@ -299,7 +304,7 @@ if ($view === 'missing'): ?>
                 <div class="fr-comment" id="c<?= (int)$c['id'] ?>">
                     <?= $avatar($c['author']) ?>
                     <div class="fr-comment-main">
-                        <div class="fr-comment-head"><strong><?= $h(forum_author($c['author'])) ?></strong>
+                        <div class="fr-comment-head"><a class="fr-author" href="/user/profile.php?id=<?= (int)$c['user_id'] ?>"><?= $h(forum_author($c['author'])) ?></a>
                             <?= (int)$c['user_id'] === (int)$t['user_id'] ? '<span class="fr-tag op">Author</span>' : '' ?>
                             <a href="#c<?= (int)$c['id'] ?>" class="fr-time"><time datetime="<?= $h(date('c', strtotime($c['created_at']))) ?>"><?= $h(forum_ago($c['created_at'])) ?></time></a></div>
                         <?php if ($c['body'] !== ''): ?><div class="fr-body"><?= forum_format($c['body']) ?></div><?php endif; ?>
@@ -326,8 +331,8 @@ if ($view === 'missing'): ?>
         <?php if ($t['is_locked']): ?>
             <div class="fr-alert"><i class="fa-solid fa-lock"></i> This discussion is locked. New comments are turned off.</div>
         <?php elseif ($t['status'] !== 'published'): ?>
-        <?php elseif ($canPost): ?>
-            <form method="post" action="<?= $h($canonPath) ?>#reply" class="fr-reply-form" id="reply" novalidate><?= csrf_field() ?>
+        <?php elseif ($canWrite): ?>
+            <form method="post" action="<?= $h($canonPath) ?>#reply" class="fr-reply-form" id="reply" novalidate <?= $user ? '' : 'data-guest="1"' ?>><?= csrf_field() ?>
                 <input type="hidden" name="action" value="comment"><input type="hidden" name="thread" value="<?= (int)$t['id'] ?>">
                 <label for="frComment" class="fr-label">Add a comment</label>
                 <div class="fr-editor">
@@ -362,8 +367,9 @@ if ($view === 'missing'): ?>
 <main class="mk-page"><div class="mk-wrap fr-grid">
     <div class="fr-main">
         <?= $alerts() ?>
-        <?php if ($canPost): ?>
-        <form method="post" action="/forum/new" class="fr-new" novalidate><?= csrf_field() ?>
+        <?php if ($canWrite): ?>
+        <?php if (!$user): ?><div class="fr-alert"><i class="fa-solid fa-circle-info"></i> Write your post below — you can sign in or create a free account when you publish.</div><?php endif; ?>
+        <form method="post" action="/forum/new" class="fr-new" novalidate <?= $user ? '' : 'data-guest="1"' ?>><?= csrf_field() ?>
             <input type="hidden" name="action" value="thread">
             <label class="fr-label" for="frCat">Category</label>
             <select id="frCat" name="category" required>

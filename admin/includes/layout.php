@@ -6,6 +6,7 @@ function nav_items(): array
     return [
         ['section' => 'Main'],
         ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => 'dashboard.php', 'icon' => 'dashboard', 'show' => true],
+        ['key' => 'analytics', 'label' => 'Analytics', 'href' => 'analytics.php', 'icon' => 'activity', 'show' => can('analytics.view')],
         ['section' => 'Content'],
         ['key' => 'posts-blog', 'label' => 'Blog Posts', 'href' => 'posts.php?type=blog', 'icon' => 'edit', 'show' => can('posts.write') || can('posts.publish')],
         ['key' => 'posts-news', 'label' => 'News', 'href' => 'posts.php?type=news', 'icon' => 'radio', 'show' => can('posts.write') || can('posts.publish')],

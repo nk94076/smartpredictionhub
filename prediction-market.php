@@ -43,7 +43,9 @@ $pageDescription = $name . ($p['vol30'] > 0 ? ' traded ' . pf_money($p['vol30'])
 $canonical = SPH_SITE_URL . '/prediction-markets/' . $p['slug'];
 $extraHead = '<link rel="stylesheet" href="/assets/platforms.css?v=' . @filemtime(__DIR__ . '/assets/platforms.css') . '">'
     . '<link rel="stylesheet" href="/assets/platform-page.css?v=' . @filemtime(__DIR__ . '/assets/platform-page.css') . '">';
-$extraScripts = '<script src="/assets/platform-page.js?v=' . @filemtime(__DIR__ . '/assets/platform-page.js') . '" defer></script>';
+$extraScripts = '<script src="/assets/platform-page.js?v=' . @filemtime(__DIR__ . '/assets/platform-page.js') . '" defer></script>'
+    . ($p['review'] ? '<script src="/assets/sph-auth.js?v=' . @filemtime(__DIR__ . '/assets/sph-auth.js') . '" defer></script><script src="/assets/review-page.js?v=' . @filemtime(__DIR__ . '/assets/review-page.js') . '" defer></script>'
+        . '<link rel="stylesheet" href="/assets/review-page.css?v=' . @filemtime(__DIR__ . '/assets/review-page.css') . '">' : '');
 
 $facts = $prof['facts'] ?? [];
 if (!$facts) {
@@ -183,12 +185,13 @@ require __DIR__ . '/includes/layout-top.php';
                     <?php if ($p['go']): ?><a class="pp-btn primary block" href="<?= $h($p['go']) ?>" target="_blank" rel="<?= $rel ?>">Open <?= $h($name) ?> <i class="fa-solid fa-arrow-up-right-from-square"></i></a><?php endif; ?>
                 </section>
                 <?php if ($p['reviewUrl']): ?>
-                <section class="pp-card pp-rev">
-                    <h2>Member reviews</h2>
-                    <?php if ($p['reviews'] > 0): ?>
-                        <div class="pp-rev-score"><strong><?= number_format((float)$p['stars'], 1) ?></strong><div><span class="pp-stars"><?= pfu_stars((float)$p['stars']) ?></span><small><?= (int)$p['reviews'] ?> member review<?= $p['reviews'] == 1 ? '' : 's' ?></small></div></div>
-                    <?php else: ?><p class="muted">No member reviews yet — be the first.</p><?php endif; ?>
-                    <a class="pp-btn block" href="<?= $h($p['reviewUrl']) ?>#write-review"><i class="fa-regular fa-pen-to-square"></i> Write a review</a>
+                <section class="pp-card rv-top" id="rv-top" data-platform="<?= $h($p['review']) ?>" data-name="<?= $h($name) ?>">
+                    <div class="rv-top-head"><h2>Top member reviews</h2><small data-top-count></small></div>
+                    <div data-top-list><p class="muted">Loading…</p></div>
+                    <div class="rv-top-btns">
+                        <button type="button" class="pp-btn" data-all-reviews hidden>All reviews</button>
+                        <button type="button" class="pp-btn primary" data-write-review><i class="fa-regular fa-pen-to-square"></i> <span data-write-label>Write a review</span></button>
+                    </div>
                 </section>
                 <?php endif; ?>
                 <?php if ($similar): ?>

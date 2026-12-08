@@ -106,7 +106,20 @@ function sph_seo(string $path, string &$title, string &$desc, string $image = ''
         $t[] = '<meta name="twitter:card" content="summary_large_image">';
     }
     if ($noindex) $t[] = '<meta name="robots" content="noindex, nofollow">';
-    return implode("\n    ", $t) . "\n" . sph_setting('head_code') . "\n";
+    return implode("\n    ", $t) . "\n" . sph_tracking_tags() . sph_setting('head_code') . "\n";
+}
+
+/** Google Analytics 4, Search Console / Bing verification (Site Settings) + our own visitor tracker (api/track.php). */
+function sph_tracking_tags(): string
+{
+    $o = '';
+    if (($v = (string)sph_setting('gsc_verification')) !== '') $o .= '    <meta name="google-site-verification" content="' . sph_h($v) . '">' . "\n";
+    if (($v = (string)sph_setting('bing_verification')) !== '') $o .= '    <meta name="msvalidate.01" content="' . sph_h($v) . '">' . "\n";
+    if (preg_match('/^G-[A-Z0-9]{4,16}$/', $ga = (string)sph_setting('ga4_id'))) {
+        $o .= '    <script async src="https://www.googletagmanager.com/gtag/js?id=' . $ga . '"></script>' . "\n"
+            . "    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','" . $ga . "');</script>\n";
+    }
+    return $o . '    <script src="/assets/sph-track.js?v=' . @filemtime(dirname(__DIR__) . '/assets/sph-track.js') . '" defer></script>' . "\n";
 }
 
 /** Announcement bar shown at the very top of every page (Settings → Announcement). */

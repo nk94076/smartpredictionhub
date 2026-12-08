@@ -161,11 +161,54 @@
         });
     });
 
-    // Prevent double posts
+    // Guests write first; on Post they sign in / register in a pop-up, then the post is sent.
+    var DRAFT = 'sph_forum_draft:' + location.pathname;
+    function fields(f) {
+        var d = {};
+        ['category', 'title', 'body', 'gif'].forEach(function (k) { if (f.elements[k]) d[k] = f.elements[k].value; });
+        return d;
+    }
+    function restore(f, d) {
+        Object.keys(d).forEach(function (k) { if (f.elements[k]) f.elements[k].value = d[k]; });
+        var prev = f.querySelector('.fr-gif-preview');
+        if (prev && d.gif) { var img = prev.querySelector('img'); img.src = d.gif; prev.hidden = false; }
+    }
     document.querySelectorAll('.fr-reply-form, .fr-new, .fr-join-form').forEach(function (f) {
-        f.addEventListener('submit', function () {
+        f.addEventListener('submit', function (e) {
             var b = f.querySelector('button[type="submit"]');
+            if (f.hasAttribute('data-guest') && window.SPHAuth) {
+                e.preventDefault();
+                var body = f.elements.body ? f.elements.body.value.trim() : '';
+                if (!body && !(f.elements.gif && f.elements.gif.value)) { f.elements.body.focus(); return; }
+                var save = function () { try { sessionStorage.setItem(DRAFT, JSON.stringify(fields(f))); } catch (err) { /* ignore */ } };
+                save();
+                window.SPHAuth.require({
+                    reason: f.classList.contains('fr-new') ? 'Sign in to publish your discussion' : 'Sign in to post your comment',
+                    onGoogle: save, hash: f.classList.contains('fr-new') ? '' : '#reply', doneText: 'Posting…'
+                }).then(function (st) {
+                    var c = f.querySelector('input[name="csrf"]');
+                    if (c && st.csrf) c.value = st.csrf;
+                    f.removeAttribute('data-guest');
+                    try { sessionStorage.removeItem(DRAFT); } catch (err) { /* ignore */ }
+                    if (b) b.disabled = true;
+                    f.submit();
+                });
+                return;
+            }
+            try { sessionStorage.removeItem(DRAFT); } catch (err) { /* ignore */ }
             if (b) setTimeout(function () { b.disabled = true; }, 0);
         });
+        // back from Google sign-in: put the text back and send it
+        var saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); } catch (err) { saved = null; }
+        if (saved && !f.classList.contains('fr-join-form')) {
+            restore(f, saved);
+            if (!f.hasAttribute('data-guest')) {
+                try { sessionStorage.removeItem(DRAFT); } catch (err) { /* ignore */ }
+                var b2 = f.querySelector('button[type="submit"]');
+                if (b2) { b2.disabled = true; b2.textContent = 'Posting…'; }
+                setTimeout(function () { f.submit(); }, 300);
+            }
+        }
     });
 })();

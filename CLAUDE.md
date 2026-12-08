@@ -27,7 +27,8 @@ Plain PHP 8.3, MariaDB, vanilla JS, Tailwind via CDN on the public pages. No fra
 | CMS core | `app/cms.php` (DB side, sanitiser, visual-editor engine `ve_*`, `cms_publish_cache()`), `app/site.php` + `app/render.php` (public side, reads `app/cache/cms/*` only — no DB) |
 | Blog / news | `posts.php` (lists), `article.php` + `app/views/article.php`, `app/blog.php`, `assets/blog.css` |
 | Admin | `admin/*.php`, shared UI in `admin/includes/` (`auth.php`, `layout.php`, `cms-ui.php`, `ve.php`), JS/CSS in `admin/assets/` (CSP is `script-src 'self'` — no inline scripts) |
-| Site users | `user/` |
+| Site users | `user/` (login, register, `account.php` dashboard, `profile.php`, `google.php` + `google-callback.php`, `verify.php`, `forgot.php`/`reset.php`), `app/accounts.php`, `app/mailer.php` (SMTP from Site Settings), sign-in pop-up `assets/sph-auth.{js,css}` + `api/auth.php` |
+| Visitor analytics | `assets/sph-track.js` (every public page, via `sph_tracking_tags()` in `app/site.php`) → `api/track.php` → table `site_visits` → `admin/analytics.php` |
 | All Markets (platform directory) | `app/platforms.php` (DefiLlama fetch hourly from the markets cron + admin overrides → `app/cache/platforms.json`), `prediction-markets.php`, `assets/platforms.{js,css}`, `admin/platforms.php`, `admin/platform-edit.php` |
 | Platform pages & reviews | `prediction-market.php` (`/prediction-markets/<slug>`: stats, chart via `api/platform-history.php`, live events), `app/platform-ui.php`, `app/profiles.php` (review content, table `platform_profiles` → `app/cache/profiles.json`), `app/views/review-page.php` (`/reviews` hub + `/reviews/<platform>-reviews`, included by `page.php`), `admin/platform-profile.php`, `assets/{platform-page,review-page}.{css,js}` |
 | Forum | `app/forum.php`, `forum.php` (`/forum`, `/forum/c/<slug>`, `/forum/t/<id>-<slug>`, `/forum/new`), `api/forum-gif.php` (GIPHY proxy), `assets/forum.{js,css}`, `admin/forum.php`, `admin/forum-categories.php` |

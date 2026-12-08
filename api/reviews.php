@@ -8,6 +8,7 @@
  */
 require_once __DIR__ . '/../user/includes/user_auth.php';
 require_once __DIR__ . '/../app/reviews.php';
+require_once __DIR__ . '/../app/accounts.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, max-age=0');
@@ -29,6 +30,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_check()) reviews_json(['ok' => false, 'error' => 'Your session expired. Please refresh the page and try again.'], 419);
 
     $action = (string)($_POST['action'] ?? 'save');
+    if ($action === 'save' && empty($user['email_verified_at']) && acc_verify_required()) {
+        reviews_json(['ok' => false, 'error' => 'Please confirm your email first — we sent a link to ' . $user['email'] . '. You can send it again from your dashboard.'], 403);
+    }
     if ($action === 'delete') {
         $slug = (string)($_POST['platform'] ?? '');
         q('DELETE FROM platform_reviews WHERE user_id = ? AND platform = ?', [$user['id'], $slug]);

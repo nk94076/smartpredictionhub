@@ -36,7 +36,7 @@ const CMS_SETTING_DEFAULTS = [
 /* ---------------- Settings ---------------- */
 function cms_settings(): array
 {
-    $rows = q("SELECT k, v FROM cms_settings WHERE k NOT LIKE 'chrome\\_%' AND k NOT LIKE 'seeded\\_%'")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $rows = q("SELECT k, v FROM cms_settings WHERE k NOT LIKE 'chrome\\_%' AND k NOT LIKE 'seeded\\_%' AND k NOT LIKE 'secret\\_%'")->fetchAll(PDO::FETCH_KEY_PAIR);
     return array_merge(CMS_SETTING_DEFAULTS, $rows);
 }
 
