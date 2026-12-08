@@ -29,6 +29,7 @@ Plain PHP 8.3, MariaDB, vanilla JS, Tailwind via CDN on the public pages. No fra
 | Admin | `admin/*.php`, shared UI in `admin/includes/` (`auth.php`, `layout.php`, `cms-ui.php`, `ve.php`), JS/CSS in `admin/assets/` (CSP is `script-src 'self'` — no inline scripts) |
 | Site users | `user/` |
 | All Markets (platform directory) | `app/platforms.php` (DefiLlama fetch hourly from the markets cron + admin overrides → `app/cache/platforms.json`), `prediction-markets.php`, `assets/platforms.{js,css}`, `admin/platforms.php`, `admin/platform-edit.php` |
+| Platform pages & reviews | `prediction-market.php` (`/prediction-markets/<slug>`: stats, chart via `api/platform-history.php`, live events), `app/platform-ui.php`, `app/profiles.php` (review content, table `platform_profiles` → `app/cache/profiles.json`), `app/views/review-page.php` (`/reviews` hub + `/reviews/<platform>-reviews`, included by `page.php`), `admin/platform-profile.php`, `assets/{platform-page,review-page}.{css,js}` |
 | Forum | `app/forum.php`, `forum.php` (`/forum`, `/forum/c/<slug>`, `/forum/t/<id>-<slug>`, `/forum/new`), `api/forum-gif.php` (GIPHY proxy), `assets/forum.{js,css}`, `admin/forum.php`, `admin/forum-categories.php` |
 
 Every CMS save calls `cms_publish_cache()`, which rewrites `app/cache/cms/` (settings, page index, edited pages,
@@ -37,7 +38,7 @@ header/footer, redirects, market overrides). Public pages read those files, so t
 ## URLs (see `deploy/nginx-cloudpanel.conf`)
 
 `/markets`, `/markets/<cat>`, `/event/<id>`, `/blog`, `/blog/<slug>`, `/blog/category/<slug>`, `/news/…`,
-`/sitemap.xml`, `/prediction-markets`, `/forum…`. Everything else extension-less → `page.php` (redirects → hidden → CMS pages → static `.html`
+`/sitemap.xml`, `/prediction-markets`, `/prediction-markets/<slug>`, `/reviews…`, `/forum…`. Everything else extension-less → `page.php` (redirects → hidden → CMS pages → static `.html`
 → 404). Old `.php`/`.html` URLs 301 to the clean ones. Admin and `user/` keep `.php` URLs.
 
 ## Run it locally

@@ -6,12 +6,19 @@ require_once __DIR__ . '/app/site.php';
 require_once __DIR__ . '/app/platforms.php';
 
 $data = pf_public();
-$list = $data['platforms'] ?? [];
+$all = $data['platforms'] ?? [];
 $updated = (int)($data['updated'] ?? 0);
+
+// Top 50: every featured / reviewed / hand-added platform, then the biggest by 30-day volume
+const PF_TOP = 50;
+$must = array_keys(array_filter($all, fn($p) => $p['pinned'] || !empty($p['review']) || $p['manual']));
+$rest = array_keys(array_filter($all, fn($p) => !($p['pinned'] || !empty($p['review']) || $p['manual'])));
+$keep = array_flip(array_merge($must, array_slice($rest, 0, max(0, PF_TOP - count($must)))));
+$list = array_values(array_filter($all, fn($i) => isset($keep[$i]), ARRAY_FILTER_USE_KEY));
 
 $total30 = $totalOi = 0.0;
 $active = $inUs = 0;
-foreach ($list as $p) {
+foreach ($all as $p) {
     $total30 += $p['dc'] ? 0 : $p['vol30'];
     $totalOi += pf_liquidity($p);
     if ($p['vol30'] > 0 || pf_liquidity($p) > 1000 || $p['manual']) $active++;
@@ -57,11 +64,11 @@ $row = function (array $p, int $rank, bool $child = false) use ($h, $pct, $logo,
         $rating = '<a class="pf-rate" href="' . $h($p['reviewUrl']) . '">Rate it</a>';
     }
     $geos = '';
-    foreach ($p['geos'] as $g) $geos .= '<span class="pf-geo' . ($g === 'US' ? ' us' : '') . '">' . $h($g) . ($p['geoAuto'] ? '<sup>*</sup>' : '') . '</span>';
+    foreach ($p['geos'] as $g) $geos .= '<span class="pf-geo' . ($g === 'US' ? ' us' : '') . '"' . ($p['geoAuto'] ? ' title="On-chain platform: open to most countries, some regions blocked"' : '') . '>' . $h($g) . '</span>';
     $hasKids = !$child && !empty($p['children']);
     $rel = 'nofollow noopener' . ($p['go'] !== $p['site'] ? ' sponsored' : '');
-    $name = $p['reviewUrl'] && !$child
-        ? '<a class="pf-name" href="' . $h($p['reviewUrl']) . '">' . $h($p['name']) . '</a>'
+    $name = !$child && !empty($p['slug'])
+        ? '<a class="pf-name" href="/prediction-markets/' . $h($p['slug']) . '">' . $h($p['name']) . '</a>'
         : '<span class="pf-name">' . $h($p['name']) . '</span>';
 
     return '<tr class="pf-row' . ($child ? ' pf-child' : '') . (!$isActive($p) ? ' pf-idle' : '') . '"' . ($child ? ' hidden' : '') . '>'
@@ -99,7 +106,7 @@ require __DIR__ . '/includes/layout-top.php';
             <div class="mk-empty">Platform data is loading. Please check back in a few minutes.</div>
         <?php else: ?>
         <div class="pf-stats">
-            <div class="pf-stat"><small>Platforms listed</small><strong><?= count($list) ?></strong><span><?= $active ?> with recent activity</span></div>
+            <div class="pf-stat"><small>Top platforms</small><strong><?= count($list) ?></strong><span>out of <?= count($all) ?> we track</span></div>
             <div class="pf-stat"><small>30-day volume</small><strong><?= pf_money($total30) ?></strong><span>all platforms combined</span></div>
             <div class="pf-stat"><small>Liquidity</small><strong><?= pf_money($totalOi) ?></strong><span>open interest + money locked</span></div>
             <div class="pf-stat"><small>Available in the US</small><strong><?= $inUs ?></strong><span>platforms that accept US users</span></div>
@@ -151,13 +158,6 @@ require __DIR__ . '/includes/layout-top.php';
             <div class="mk-empty" id="pf-none" hidden>No platforms match your filters.</div>
         </div></div>
 
-        <p class="pf-note">
-            Volume, liquidity and fees: <a href="https://defillama.com/protocols/prediction-market" target="_blank" rel="noopener nofollow">DefiLlama</a>,
-            updated every hour<?= $updated ? ' (last update ' . gmdate('j M Y, H:i', $updated) . ' UTC)' : '' ?>.
-            Platforms DefiLlama does not track show “—”. Liquidity is open interest where the platform reports it, otherwise the money locked in its markets (TVL).
-            <sup>*</sup>Global = an on-chain platform open to most countries; every platform blocks some regions, so check its terms before you sign up.
-            Ratings: SPH score out of 10 from our team, stars from member reviews. Some “Visit” links are affiliate links.
-        </p>
         <?php endif; ?>
     </div>
 </main>

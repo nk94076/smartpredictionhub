@@ -452,7 +452,7 @@ function cms_menu_link_target(string $href, string $text): ?string
     $h = preg_replace('~\.html$~', '', $h);
     if ($h !== '#' && strpos($h, '/') !== 0) $h = '/' . $h;
     switch ($h) {
-        case '/02-platform-review-kalshi': return '/reviews';
+        case '/02-platform-review-kalshi': return '/reviews/kalshi-reviews';
         case '/01-platforms-index':
             if (strpos($t, 'polymarket') !== false && strpos($t, 'directory') === false) return '/reviews/polymarket-reviews';
             if (strpos($t, 'robinhood') !== false) return '/reviews/robinhood-prediction-markets-reviews';
@@ -506,7 +506,7 @@ function cms_fix_menu_links_v1(): array
     // Old placeholder URLs (bookmarks, search engines) → 301 to the page that replaced them.
     // Shown and editable in Admin → Redirects; INSERT IGNORE keeps any redirect an admin already made.
     $old = [
-        '/01-platforms-index' => '/platform', '/02-platform-review-kalshi' => '/reviews', '/07-comparison-index' => '/platform',
+        '/01-platforms-index' => '/platform', '/02-platform-review-kalshi' => '/reviews/kalshi-reviews', '/07-comparison-index' => '/platform',
         '/08-compare-kalshi-vs-polymarket' => '/coming-soon', '/14-jurisdiction-index' => '/coming-soon',
         '/18-jurisdiction-new-york' => '/coming-soon', '/24-platform-finder' => '/platform', '/25-tools-index' => '/coming-soon',
         '/26-tool-fee-calculator' => '/coming-soon', '/33-guides-index' => '/blog',

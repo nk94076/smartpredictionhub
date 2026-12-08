@@ -40,6 +40,13 @@ if ($meta && ($meta['status'] === 'hidden' || ($meta['kind'] === 'custom' && $me
 
 header('Content-Type: text/html; charset=utf-8');
 
+// Reviews: /reviews (all platforms) and /reviews/<platform>-reviews — built from Admin → Platforms → Review content
+require_once __DIR__ . '/app/reviews.php';
+if ($path === '/reviews' || review_platform_for_path($path)) {
+    require __DIR__ . '/app/views/review-page.php';
+    exit;
+}
+
 // 3. CMS-created page
 if ($meta && $meta['kind'] === 'custom') {
     $content = !empty($meta['file']) ? @file_get_contents(SPH_CMS_DIR . '/pages/' . basename($meta['file'])) : '';

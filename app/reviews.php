@@ -11,7 +11,7 @@ if (!defined('SPH_APP')) { http_response_code(404); exit; }
 
 /** slug => [name, review page path, logo] — the review pages that exist under /reviews. */
 const REVIEW_PLATFORMS = [
-    'kalshi'      => ['Kalshi', '/reviews', '/assets/img/kalshi.png'],
+    'kalshi'      => ['Kalshi', '/reviews/kalshi-reviews', '/assets/img/kalshi.png'],
     'polymarket'  => ['Polymarket', '/reviews/polymarket-reviews', ''],
     'robinhood'   => ['Robinhood Prediction Markets', '/reviews/robinhood-prediction-markets-reviews', ''],
     'predictit'   => ['PredictIt', '/reviews/predictit-reviews', '/assets/img/PredictIt.webp'],
@@ -25,6 +25,7 @@ const REVIEW_PLATFORMS = [
 
 /** Extra page paths that show an existing platform (duplicate designed pages). */
 const REVIEW_PAGE_ALIASES = [
+    '/reviews/kalshi' => 'kalshi',
     '/reviews/platform-review-prophetx' => 'prophetx',
     '/reviews/platform-review-robinhood-prediction-markets' => 'robinhood',
 ];

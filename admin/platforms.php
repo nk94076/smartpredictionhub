@@ -60,6 +60,7 @@ $age = $updated ? time() - $updated : null;
 
 layout_start('Platforms', 'platforms', 'The All Markets list — data from DefiLlama plus your geos, scores and links',
     '<a class="btn btn-light" href="/prediction-markets" target="_blank" rel="noopener">' . icon('globe', 16) . 'View page</a>'
+    . ' <a class="btn btn-light" href="platform-profile.php">' . icon('edit', 16) . 'Review content</a>'
     . ' <a class="btn btn-primary" href="platform-edit.php">' . icon('plus', 16) . 'Add platform</a>');
 ?>
 <div class="grid grid-2 mb">
@@ -111,6 +112,7 @@ layout_start('Platforms', 'platforms', 'The All Markets list — data from DefiL
                 <td class="small" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= $r['go'] ? ($r['go'] !== $r['site'] ? '<span class="badge b-green">Affiliate</span> ' : '') . e(preg_replace('#^https?://(www\.)?#', '', $r['go'])) : '<span class="muted">—</span>' ?></td>
                 <td><div class="actions">
                     <a class="btn btn-light btn-icon" href="platform-edit.php?k=<?= e(rawurlencode($r['key'])) ?>" title="Edit"><?= icon('edit', 15) ?></a>
+                    <?php if ($r['review']): ?><a class="btn btn-light btn-icon" href="platform-profile.php?slug=<?= e($r['review']) ?>" title="Review page content"><?= icon('file', 15) ?></a><?php endif; ?>
                     <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="key" value="<?= e($r['key']) ?>"><input type="hidden" name="action" value="<?= $r['pinned'] ? 'unpin' : 'pin' ?>">
                         <button class="btn btn-light btn-icon" title="<?= $r['pinned'] ? 'Stop featuring' : 'Feature at the top' ?>"><?= icon('pin', 15) ?></button></form>
                     <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="key" value="<?= e($r['key']) ?>"><input type="hidden" name="action" value="<?= $r['hidden'] ? 'show' : 'hide' ?>">

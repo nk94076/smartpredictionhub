@@ -32,6 +32,7 @@ if (preg_match('~^/markets/([a-z]+)/?$~', $path, $m)) $run('/markets.php', ['cat
 if (preg_match('~^/forum/c/([a-z0-9-]+)/?$~', $path, $m)) $run('/forum.php', ['c' => $m[1]]);
 if (preg_match('~^/forum/t/([0-9]+)(-[a-z0-9-]*)?/?$~', $path, $m)) $run('/forum.php', ['t' => $m[1]]);
 if (preg_match('~^/forum/new/?$~', $path)) $run('/forum.php', ['new' => '1']);
+if (preg_match('~^/prediction-markets/([a-z0-9-]+)/?$~', $path, $m)) $run('/prediction-market.php', ['slug' => $m[1]]);
 if (preg_match('~^/(blog|news)/?$~', $path, $m)) $run('/posts.php', ['type' => $m[1]]);
 if (preg_match('~^/(blog|news)/category/([a-z0-9-]+)/?$~', $path, $m)) $run('/posts.php', ['type' => $m[1], 'category' => $m[2]]);
 if (preg_match('~^/(blog|news)/([a-z0-9-]+)/?$~', $path, $m)) $run('/article.php', ['type' => $m[1], 'slug' => $m[2]]);
