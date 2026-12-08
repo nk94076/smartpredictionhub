@@ -92,6 +92,7 @@ auth_page_start('My Reviews', 'Write and manage your platform reviews.', ['label
             <div class="acc-nav">
                 <a href="account.php"><i class="fa-regular fa-user"></i> My account</a>
                 <a href="reviews.php" class="active"><i class="fa-regular fa-star"></i> My reviews</a>
+                <a href="/forum"><i class="fa-regular fa-comments"></i> Forum</a>
                 <a href="/platform"><i class="fa-solid fa-ranking-star"></i> All platforms</a>
             </div>
         </div>

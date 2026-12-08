@@ -31,6 +31,15 @@ foreach (q("SELECT type, slug, updated_at FROM cms_posts p WHERE " . BLOG_LIVE .
     $add('/' . $p['type'] . '/' . $p['slug'], substr($p['updated_at'], 0, 10), $p['type'] === 'news' ? 'monthly' : 'weekly', '0.7');
 }
 
+// Forum: index, categories and every published discussion
+require_once __DIR__ . '/app/forum.php';
+$add('/forum', null, 'hourly', '0.7');
+foreach (forum_categories() as $c) $add('/forum/c/' . $c['slug'], $c['last_activity'] ? substr($c['last_activity'], 0, 10) : null, 'daily', '0.5');
+foreach (q("SELECT t.id, t.slug, t.last_activity_at FROM forum_threads t JOIN forum_categories c ON c.id = t.category_id
+            WHERE t.status = 'published' AND c.is_active = 1 ORDER BY t.last_activity_at DESC LIMIT 20000")->fetchAll() as $t) {
+    $add(forum_thread_url($t), substr($t['last_activity_at'], 0, 10), 'weekly', '0.6');
+}
+
 header('Content-Type: application/xml; charset=utf-8');
 header('Cache-Control: public, max-age=3600');
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";

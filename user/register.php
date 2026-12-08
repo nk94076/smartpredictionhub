@@ -38,19 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (q('SELECT COUNT(*) FROM users WHERE email = ?', [$v['email']])->fetchColumn()) {
         $message = 'An account with this email already exists. Please sign in instead.';
     } else {
-        $geo = geo_lookup($ip);
-        $ua = parse_ua($_SERVER['HTTP_USER_AGENT'] ?? '');
-        $src = resolve_source();
-
-        q('INSERT INTO users (name, email, password_hash, marketing_opt_in, reg_ip, reg_country, reg_country_code, reg_region, reg_city,
-                              reg_device, reg_browser, reg_os, reg_user_agent, reg_source, reg_medium, reg_campaign, reg_referrer, reg_landing_page)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
-            $v['first'] . ' ' . $v['last'], $v['email'], password_hash($pass, PASSWORD_DEFAULT), $v['updates'] ? 1 : 0,
-            $ip, $geo['country'], $geo['country_code'], $geo['region'], $geo['city'],
-            $ua['device'], $ua['browser'], $ua['os'], $ua['ua'],
-            $src['source'], $src['medium'], $src['campaign'], $src['referrer'], $src['landing'],
-        ]);
-        $uid = (int)db()->lastInsertId();
+        $uid = user_create_account($v['first'] . ' ' . $v['last'], $v['email'], $pass, $v['updates']);
         session_regenerate_id(true);
         start_user_session($uid);
         redirect(user_next_url('account.php?welcome=1'));

@@ -32,6 +32,9 @@ if (preg_match('~^/(?!api\.php)((?:reviews/)?[A-Za-z0-9_-]+)\.(php|html)$~', $pa
 // clean -> real
 if (preg_match('~^/event/([A-Za-z0-9_-]+)/?$~', $path, $m)) return $run('/event.php', ['id' => $m[1]]);
 if (preg_match('~^/markets/([a-z]+)/?$~', $path, $m)) return $run('/markets.php', ['category' => $m[1]]);
+if (preg_match('~^/forum/c/([a-z0-9-]+)/?$~', $path, $m)) return $run('/forum.php', ['c' => $m[1]]);
+if (preg_match('~^/forum/t/([0-9]+)(-[a-z0-9-]*)?/?$~', $path, $m)) return $run('/forum.php', ['t' => $m[1]]);
+if (preg_match('~^/forum/new/?$~', $path)) return $run('/forum.php', ['new' => '1']);
 if (preg_match('~^/(blog|news)/?$~', $path, $m)) return $run('/posts.php', ['type' => $m[1]]);
 if (preg_match('~^/(blog|news)/category/([a-z0-9-]+)/?$~', $path, $m)) return $run('/posts.php', ['type' => $m[1], 'category' => $m[2]]);
 if (preg_match('~^/(blog|news)/([a-z0-9-]+)/?$~', $path, $m)) return $run('/article.php', ['type' => $m[1], 'slug' => $m[2]]);

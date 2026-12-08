@@ -155,6 +155,24 @@ function registration_rate_limited(string $ip): bool
     return (int)q('SELECT COUNT(*) FROM users WHERE reg_ip = ? AND created_at > NOW() - INTERVAL 1 HOUR', [$ip])->fetchColumn() >= USER_MAX_REG_PER_HOUR;
 }
 
+/** Create a site user (with sign-up tracking: location, device, traffic source). Returns the new user id. Validate first. */
+function user_create_account(string $name, string $email, string $password, bool $updates = false): int
+{
+    $ip = client_ip();
+    $geo = geo_lookup($ip);
+    $ua = parse_ua($_SERVER['HTTP_USER_AGENT'] ?? '');
+    $src = resolve_source();
+    q('INSERT INTO users (name, email, password_hash, marketing_opt_in, reg_ip, reg_country, reg_country_code, reg_region, reg_city,
+                          reg_device, reg_browser, reg_os, reg_user_agent, reg_source, reg_medium, reg_campaign, reg_referrer, reg_landing_page)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+        $name, $email, password_hash($password, PASSWORD_DEFAULT), $updates ? 1 : 0,
+        $ip, $geo['country'], $geo['country_code'], $geo['region'], $geo['city'],
+        $ua['device'], $ua['browser'], $ua['os'], $ua['ua'],
+        $src['source'], $src['medium'], $src['campaign'], $src['referrer'], $src['landing'],
+    ]);
+    return (int)db()->lastInsertId();
+}
+
 /* ---------------- Page layout (matches the site's auth design) ---------------- */
 
 /**
