@@ -23,7 +23,7 @@ foreach (REVIEW_PLATFORMS as $rp) $add($rp[1], null, 'weekly', '0.8');
 foreach (array_keys(MK_CATEGORIES) as $c) $add('/markets/' . $c, null, 'hourly', '0.7');
 foreach (glob(__DIR__ . '/*.html') ?: [] as $f) {
     $p = substr($f, strlen(__DIR__), -5);
-    if (in_array($p, ['/index', '/blog', '/post', '/index-2', '/coming-soon', '/platform', '/reviews'], true)) continue;
+    if (in_array($p, ['/index', '/blog', '/post', '/index-2', '/coming-soon', '/platform', '/reviews', '/category', '/ranked-platforms'], true)) continue;
     $add($p, date('Y-m-d', filemtime($f)));
 }
 foreach (sph_json_file('pages.json') as $p => $m) {

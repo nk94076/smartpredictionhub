@@ -254,6 +254,19 @@ function run_migrations(): array
             INDEX idx_platform_status (platform, status, published_at),
             INDEX idx_status (status, created_at)
         ) $E",
+        // ---------- Newsletter sign-ups (api/subscribe.php, admin/subscribers.php) ----------
+        'newsletter_subscribers' => "CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            email VARCHAR(190) NOT NULL,
+            status ENUM('active','unsubscribed') NOT NULL DEFAULT 'active',
+            source VARCHAR(255) NULL,
+            ip VARCHAR(45) NULL,
+            country VARCHAR(80) NULL,
+            user_id INT UNSIGNED NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_email (email),
+            KEY idx_created (created_at)
+        ) $E",
         // ---------- Visitor tracking (api/track.php, admin/analytics.php) ----------
         'site_visits' => "CREATE TABLE IF NOT EXISTS site_visits (
             id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

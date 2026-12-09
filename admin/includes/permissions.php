@@ -32,6 +32,7 @@ const PERMISSIONS = [
     ],
     'Analytics' => [
         'analytics.view'    => ['View visitor analytics', 'Visitors, sources, pages, locations, devices and IPs (Admin → Analytics)'],
+        'subscribers.view'  => ['Newsletter subscribers', 'View, export and remove newsletter sign-ups (Admin → Subscribers)'],
     ],
     'Forum' => [
         'forum.moderate'    => ['Moderate forum', 'Hide, delete, pin and lock discussions and comments; handle reports'],

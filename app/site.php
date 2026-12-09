@@ -150,6 +150,7 @@ function sph_tracking_tags(): string
             . "    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','" . $ga . "');</script>\n";
     }
     $o .= sph_favicon_tags();
+    $o .= '    <script src="/assets/sph-subscribe.js?v=' . @filemtime(dirname(__DIR__) . '/assets/sph-subscribe.js') . '" defer></script>' . "\n";
     return $o . '    <script src="/assets/sph-track.js?v=' . @filemtime(dirname(__DIR__) . '/assets/sph-track.js') . '" defer></script>' . "\n";
 }
 

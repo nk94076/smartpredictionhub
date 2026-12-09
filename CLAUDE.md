@@ -31,6 +31,8 @@ Plain PHP 8.3, MariaDB, vanilla JS, Tailwind via CDN on the public pages. No fra
 | Visitor analytics | `assets/sph-track.js` (every public page, via `sph_tracking_tags()` in `app/site.php`) → `api/track.php` → table `site_visits` → `admin/analytics.php` |
 | All Markets (platform directory) | `app/platforms.php` (DefiLlama fetch hourly from the markets cron + admin overrides → `app/cache/platforms.json`), `prediction-markets.php`, `assets/platforms.{js,css}`, `admin/platforms.php`, `admin/platform-edit.php` |
 | Platform pages & reviews | `prediction-market.php` (`/prediction-markets/<slug>`: stats, chart via `api/platform-history.php`, live events), `app/platform-ui.php`, `app/profiles.php` (review content, table `platform_profiles` → `app/cache/profiles.json`), `app/views/review-page.php` (`/reviews` hub + `/reviews/<platform>-reviews`, included by `page.php`), `admin/platform-profile.php`, `assets/{platform-page,review-page}.{css,js}` |
+| Homepage live data | `app/home-live.php` (called by `page.php` for `/`: hero stats, Top 3 Comparisons, Top Reviewed, Blogs & Guides from platforms/profiles caches, reviews and posts; DB part cached in `app/cache/home-live.json`) |
+| Newsletter | `assets/sph-subscribe.js` (every public page) → `api/subscribe.php` → table `newsletter_subscribers` → `admin/subscribers.php` |
 | Forum | `app/forum.php`, `forum.php` (`/forum`, `/forum/c/<slug>`, `/forum/t/<id>-<slug>`, `/forum/new`), `api/forum-gif.php` (GIPHY proxy), `assets/forum.{js,css}`, `admin/forum.php`, `admin/forum-categories.php` |
 
 Every CMS save calls `cms_publish_cache()`, which rewrites `app/cache/cms/` (settings, page index, edited pages,
