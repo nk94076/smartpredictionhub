@@ -211,6 +211,8 @@ function user_create_account(string $name, string $email, string $password, bool
  */
 function auth_page_start(string $title, string $description, array $headerAction, string $beforeHeader = ''): void
 {
+    require_once __DIR__ . '/../../app/site.php'; // logo + favicon settings
+    $logo = (string)sph_setting('site_logo');
     ?>
 <!doctype html>
 <html lang="en">
@@ -226,14 +228,19 @@ function auth_page_start(string $title, string $description, array $headerAction
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="assets/auth.css?v=2">
     <script src="/assets/sph-track.js" defer></script>
+    <?= sph_favicon_tags() ?>
 </head>
 <body>
 <?= $beforeHeader ?>
 <header class="simple-header">
     <div class="simple-header-inner">
         <a href="/" class="simple-logo" aria-label="<?= e(SITE_NAME) ?> home">
+            <?php if (preg_match('~^/uploads/(?!.*\.\.)[A-Za-z0-9/._-]+\.(png|jpe?g|webp|gif|ico)$~i', $logo)): ?>
+                <img src="<?= e($logo) ?>" alt="<?= e(SITE_NAME) ?>" style="height:<?= max(24, min(80, (int)sph_setting('site_logo_height', 40))) ?>px;width:auto;max-width:220px;display:block">
+            <?php else: ?>
             <span class="simple-logo-icon"><i class="fa-solid fa-chart-column"></i></span>
             <span class="simple-logo-text"><strong>SMART</strong><span>Prediction Hub</span></span>
+            <?php endif; ?>
         </a>
         <?php if (!empty($headerAction['logout'])): ?>
             <form method="post" action="logout.php" class="header-auth-form"><?= csrf_field() ?>
@@ -254,9 +261,9 @@ function auth_page_end(): void
     <div class="simple-footer-inner">
         <span>© <?= date('Y') ?> <?= e(SITE_NAME) ?></span>
         <div class="simple-footer-links">
-            <a href="/coming-soon">Privacy</a>
-            <a href="/coming-soon">Terms</a>
-            <a href="/coming-soon">Contact</a>
+            <a href="/markets">Markets</a>
+            <a href="/reviews">Reviews</a>
+            <a href="/forum">Forum</a>
         </div>
     </div>
 </footer>

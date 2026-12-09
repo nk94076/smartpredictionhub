@@ -494,6 +494,7 @@ function run_migrations(): array
 
     // One-time fix for menu links that pointed at placeholder pages (also inside admin-edited copies)
     $log = array_merge($log, cms_fix_menu_links_v1());
+    $log = array_merge($log, cms_menu_cleanup_v1());
 
     // Platform directory: manual platforms (not on DefiLlama) + default geos, once
     require_once __DIR__ . '/platforms.php';

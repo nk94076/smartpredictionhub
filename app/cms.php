@@ -585,3 +585,41 @@ function cms_seed(): array
     $log[] = 'CMS cache files written';
     return $log;
 }
+
+/**
+ * Removes "/coming-soon" menu links from a header/footer copy that was edited in Admin → Header & Footer,
+ * and drops dropdowns / footer columns that are left empty. Runs once (setting menu_cleanup_v1).
+ */
+function cms_remove_coming_soon_links(string $html): string
+{
+    if (stripos($html, '/coming-soon') === false) return $html;
+    $doc = new DOMDocument();
+    libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="UTF-8"><div id="sph-root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+    libxml_clear_errors();
+    $xp = new DOMXPath($doc);
+    foreach (iterator_to_array($xp->query('//a[@href="/coming-soon"]')) as $a) $a->parentNode->removeChild($a);
+    // dropdowns (desktop li.group, mobile .mobile-dropdown) and footer columns with no links left
+    foreach (iterator_to_array($xp->query('//li[contains(@class,"group")] | //div[contains(@class,"mobile-dropdown")] | //footer//div[h4]')) as $box) {
+        if ($xp->query('.//a', $box)->length === 0 && $box->parentNode) $box->parentNode->removeChild($box);
+    }
+    $root = $doc->getElementById('sph-root');
+    $out = '';
+    foreach ($root->childNodes as $n) $out .= $doc->saveHTML($n);
+    return $out;
+}
+
+function cms_menu_cleanup_v1(): array
+{
+    if (cms_setting_get('menu_cleanup_v1') === '1') return [];
+    $log = [];
+    foreach (['chrome_header', 'chrome_footer'] as $k) {
+        $v = (string)cms_setting_get($k, '');
+        if ($v === '' || stripos($v, '/coming-soon') === false) continue;
+        $new = str_replace('href="/platform"', 'href="/reviews"', cms_remove_coming_soon_links($v));
+        if ($new !== $v) { cms_setting_set($k, $new); $log[] = "Coming-soon links removed from the edited $k"; }
+    }
+    cms_setting_set('menu_cleanup_v1', '1');
+    if ($log) cms_publish_cache();
+    return $log;
+}

@@ -70,7 +70,37 @@ function sph_chrome(string $part): string
     $part = $part === 'footer' ? 'footer' : 'header';
     $f = SPH_CMS_DIR . "/$part.html";
     if (!is_file($f)) $f = SPH_ROOT . "/includes/site-$part.html";
-    return is_file($f) ? (string)file_get_contents($f) : '';
+    $html = is_file($f) ? (string)file_get_contents($f) : '';
+    return $part === 'header' ? sph_brand_logo($html) : $html;
+}
+
+/** Uploaded logo (Admin → Site Settings → Logo & favicon) in place of the default icon + "SMART Prediction Hub" wordmark. */
+function sph_brand_logo(string $html): string
+{
+    $logo = (string)sph_setting('site_logo');
+    if ($logo === '' || !preg_match('~^/uploads/(?!.*\.\.)[A-Za-z0-9/._-]+\.(png|jpe?g|webp|gif|ico)$~i', $logo)) return $html;
+    $h = max(24, min(80, (int)sph_setting('site_logo_height', 40)));
+    $name = sph_h((string)sph_setting('site_name', 'Smart Prediction Hub'));
+    $img = fn(int $px) => '<img src="' . sph_h($logo) . '" alt="' . $name . '" class="sph-site-logo" style="height:' . $px . 'px;width:auto;max-width:240px;display:block">';
+    $html = preg_replace('~(<a href="/" class="sph-wordmark-logo[^"]*"[^>]*>).*?(</a>)~s', '$1' . $img($h) . '$2', $html, 1);
+    // logo at the top of the mobile menu
+    $html = preg_replace('~<div class="flex items-center gap-3">\s*<div\s+class="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center">\s*<i class="fa-solid fa-chart-column[^"]*"></i>\s*</div>\s*<div>.*?</div>\s*</div>~s',
+        '<div class="flex items-center gap-3">' . $img(max(24, $h - 6)) . '</div>', $html, 1);
+    return $html;
+}
+
+/** <link> tags for the uploaded favicon (all public, member and admin pages). */
+function sph_favicon_tags(): string
+{
+    $o = '';
+    $ok = fn($u) => is_string($u) && preg_match('~^/uploads/(?!.*\.\.)[A-Za-z0-9/._-]+\.(png|jpe?g|webp|gif|ico)$~i', $u);
+    $fav = sph_setting('site_favicon');
+    $f32 = sph_setting('site_favicon_32');
+    $apple = sph_setting('site_apple_icon');
+    if ($ok($f32)) $o .= '<link rel="icon" type="image/png" sizes="32x32" href="' . sph_h($f32) . '">' . "\n";
+    if ($ok($fav)) $o .= '<link rel="icon" href="' . sph_h($fav) . '">' . "\n";
+    if ($ok($apple)) $o .= '<link rel="apple-touch-icon" sizes="180x180" href="' . sph_h($apple) . '">' . "\n";
+    return $o;
 }
 
 /** Market overrides: ['hidden' => [id => 1], 'pinned' => [id => 1], 'titles' => [id => t], 'categories' => [id => c]] */
@@ -119,6 +149,7 @@ function sph_tracking_tags(): string
         $o .= '    <script async src="https://www.googletagmanager.com/gtag/js?id=' . $ga . '"></script>' . "\n"
             . "    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','" . $ga . "');</script>\n";
     }
+    $o .= sph_favicon_tags();
     return $o . '    <script src="/assets/sph-track.js?v=' . @filemtime(dirname(__DIR__) . '/assets/sph-track.js') . '" defer></script>' . "\n";
 }
 

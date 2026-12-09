@@ -84,6 +84,7 @@ function layout_start(string $title, string $active, string $subtitle = '', stri
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/admin.css?v=2">
+    <?php require_once __DIR__ . '/' . (basename(__DIR__) === 'includes' ? '../../' : '../') . 'app/site.php'; echo sph_favicon_tags(); ?>
 </head>
 <body class="app<?= $collapsed ? ' sb-collapsed' : '' ?>">
 <header class="hdr">
