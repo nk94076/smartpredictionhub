@@ -9,6 +9,11 @@ $fields = [
         'default_og_image' => ['Default share image', 'image', 'Shown when a page is shared on Facebook, X, WhatsApp… and has no image of its own. 1200×630.'],
         'site_noindex'  => ['Hide the whole site from Google (noindex)', 'switch', 'Only for a staging copy — never turn this on for the live site.'],
     ],
+    'Logo & favicon' => [
+        'site_logo'        => ['Site logo', 'image', 'Replaces the icon + “SMART Prediction Hub” text in the header. The header is dark, so use a light / white logo. PNG or WebP with a transparent background works best (e.g. 400×100).'],
+        'site_logo_height' => ['Logo height in the header (px)', 'number', '24–80. Default 40.'],
+        'site_favicon'     => ['Favicon (browser tab icon)', 'image', 'A square image, at least 180×180 PNG. The 32×32 tab icon and the iPhone home-screen icon are made from it automatically.'],
+    ],
     'Announcement bar' => [
         'announce_on'   => ['Show the announcement bar', 'switch', 'A thin bar at the very top of every page.'],
         'announce_text' => ['Text', 'text', 'e.g. “New: compare live odds across 4 platforms”'],
@@ -56,6 +61,33 @@ $fields = [
     ],
 ];
 
+/** From the chosen favicon, make a 32×32 tab icon and a 180×180 Apple touch icon (needs PHP GD). */
+function settings_make_icons(string $src): void
+{
+    cms_setting_set('site_favicon_32', '');
+    cms_setting_set('site_apple_icon', '');
+    $file = realpath(SPH_ROOT . $src);
+    if ($src === '' || !$file || !str_starts_with($file, realpath(SPH_ROOT . '/uploads') . '/') || !function_exists('imagecreatetruecolor')) return;
+    $data = @file_get_contents($file);
+    $im = $data !== false ? @imagecreatefromstring($data) : false;
+    if (!$im) return;
+    $w = imagesx($im); $h = imagesy($im); $side = min($w, $h);
+    $dir = SPH_ROOT . '/uploads/brand';
+    if (!is_dir($dir)) @mkdir($dir, 0775, true);
+    $tag = substr(md5($src . filemtime($file)), 0, 10);
+    foreach (['site_favicon_32' => 32, 'site_apple_icon' => 180] as $key => $size) {
+        $out = imagecreatetruecolor($size, $size);
+        imagealphablending($out, false);
+        imagesavealpha($out, true);
+        imagefill($out, 0, 0, imagecolorallocatealpha($out, 0, 0, 0, 127));
+        imagecopyresampled($out, $im, 0, 0, (int)(($w - $side) / 2), (int)(($h - $side) / 2), $size, $size, $side, $side);
+        $name = "icon-$size-$tag.png";
+        if (imagepng($out, "$dir/$name")) cms_setting_set($key, "/uploads/brand/$name");
+        imagedestroy($out);
+    }
+    imagedestroy($im);
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_post_csrf('settings.php');
     $changed = [];
@@ -92,6 +124,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (in_array($k, ['gsc_verification', 'bing_verification'], true)) $v = preg_replace('/[^A-Za-z0-9_\-]/', '', $v);
             if ($k === 'ga4_id') $v = preg_match('/^G-[A-Z0-9]{4,16}$/i', $v) ? strtoupper($v) : '';
             if ($k === 'smtp_port') $v = (string)(int)$v ?: '587';
+            if (in_array($k, ['site_logo', 'site_favicon'], true) && $v !== '' && (!preg_match('~^/uploads/[A-Za-z0-9/._-]+\.(png|jpe?g|webp|gif|ico)$~i', $v) || str_contains($v, '..'))) {
+                flash('error', $label . ': choose an image from the Media library (PNG, JPG, WebP).');
+                $v = (string)($old[$k] ?? '');
+            }
+            if ($k === 'site_logo_height') $v = $v === '' ? '' : (string)max(24, min(80, (int)$v));
+            if ($k === 'site_favicon' && $v !== ($old[$k] ?? '')) settings_make_icons($v);
             if (($old[$k] ?? '') !== $v) { cms_setting_set($k, $v); $changed[] = $k; }
         }
     }
@@ -109,8 +147,21 @@ echo cms_assets();
 <div class="grid grid-2">
 <?php foreach ($fields as $group => $items): ?>
     <div class="card mb" id="<?= e(cms_slugify($group)) ?>" <?= $group === 'Tracking & custom code' ? 'style="grid-column:1/-1"' : '' ?>><div class="card-head"><h2><?= e($group) ?></h2></div><div class="card-body">
+    <?php if ($group === 'Logo & favicon' && (($s['site_logo'] ?? '') !== '' || ($s['site_favicon'] ?? '') !== '')): ?>
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding:12px;border-radius:10px;background:#0F0C29">
+            <?php if (($s['site_logo'] ?? '') !== ''): ?><img src="<?= e($s['site_logo']) ?>" alt="Logo preview" style="height:<?= max(24, min(80, (int)($s['site_logo_height'] ?? 40) ?: 40)) ?>px;width:auto;max-width:240px"><?php endif; ?>
+            <?php if (($s['site_favicon'] ?? '') !== ''): ?><img src="<?= e($s['site_apple_icon'] ?? '' ?: $s['site_favicon']) ?>" alt="Favicon preview" style="width:40px;height:40px;border-radius:8px;background:#fff"><?php endif; ?>
+            <span style="color:#C9C4E6;font-size:12px">Preview on the dark header</span>
+        </div>
+    <?php endif; ?>
     <?php if ($group === 'Sign-in & accounts'): ?>
-        <div class="alert" style="margin-bottom:14px;font-size:13px;line-height:1.6">In Google Cloud add this <strong>Authorized redirect URI</strong>:<br><code><?= e(SPH_SITE_URL) ?>/user/google-callback.php</code><br>and this <strong>Authorized JavaScript origin</strong>: <code><?= e(SPH_SITE_URL) ?></code></div>
+        <div style="display:block;margin-bottom:16px;padding:12px 14px;border:1px solid #C7D2FE;background:#EEF2FF;border-radius:10px;font-size:13px;line-height:1.7;color:#312E81">
+            <div style="font-weight:600;margin-bottom:4px">In Google Cloud → Credentials → your OAuth client, add:</div>
+            <div>Authorized redirect URI:</div>
+            <code style="display:block;background:#fff;border:1px solid #E0E7FF;border-radius:6px;padding:4px 8px;margin:2px 0 8px;word-break:break-all;user-select:all"><?= e(SPH_SITE_URL) ?>/user/google-callback.php</code>
+            <div>Authorized JavaScript origin:</div>
+            <code style="display:block;background:#fff;border:1px solid #E0E7FF;border-radius:6px;padding:4px 8px;margin-top:2px;word-break:break-all;user-select:all"><?= e(SPH_SITE_URL) ?></code>
+        </div>
     <?php endif; ?>
     <?php foreach ($items as $k => [$label, $type, $hint]): $v = (string)($s[$k] ?? ''); ?>
         <?php if ($type === 'password'): $has = cms_setting_get($k, '') !== ''; ?>
