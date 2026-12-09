@@ -21,7 +21,7 @@ const PF_CATEGORY = 'Prediction Market';
 
 /** Platforms that DefiLlama does not track (added once by pf_seed(); admins can edit or add more). */
 const PF_MANUAL_SEED = [
-    'm:predictit'  => ['PredictIt', 'https://www.predictit.org', '/assets/img/PredictIt.webp', 'US', 'predictit'],
+    'm:predictit'  => ['PredictIt', 'https://www.predictit.org', '/assets/img/logos/predictit.png', 'US', 'predictit'],
     'm:robinhood'  => ['Robinhood Prediction Markets', 'https://robinhood.com/us/en/prediction-markets/', '', 'US', 'robinhood'],
     'm:crypto-com' => ['Crypto.com Predictions', 'https://crypto.com/us/prediction', '', 'US', 'crypto-com'],
     'm:draftkings' => ['DraftKings Predictions', 'https://predictions.draftkings.com', '', 'US', 'draftkings'],
@@ -343,8 +343,22 @@ function pf_seed(): array
 /** The composed list for the public page. */
 function pf_public(): array
 {
+    static $d = null;
+    if ($d !== null) return $d;
     $d = is_file(PF_FILE) ? json_decode((string)file_get_contents(PF_FILE), true) : null;
-    return is_array($d) ? $d : ['updated' => 0, 'platforms' => []];
+    if (!is_array($d)) return $d = ['updated' => 0, 'platforms' => []];
+    // reviewed platforms use their own brand logo (assets/img/logos/<review slug>.png)
+    $brand = function (array &$p): void {
+        $r = (string)($p['review'] ?? '');
+        if ($r !== '' && preg_match('/^[a-z0-9-]+$/', $r) && is_file(dirname(__DIR__) . "/assets/img/logos/$r.png")) $p['logo'] = "/assets/img/logos/$r.png";
+    };
+    foreach ($d['platforms'] as &$p) {
+        $brand($p);
+        foreach ($p['children'] ?? [] as &$c) $brand($c);
+        unset($c);
+    }
+    unset($p);
+    return $d;
 }
 
 function pf_money(?float $v): string

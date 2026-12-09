@@ -75,7 +75,7 @@
     const platIcon = (k, title) => {
         const p = PLATFORMS[k];
         if (!p) return '';
-        return `<span class="mk-plat ${k}" style="background:${p.color}" title="${esc(title || p.name)}">${p.letter}</span>`;
+        return `<img class="mk-plat mk-plat-img ${k}" src="/assets/img/logos/${k}.png" alt="${esc(p.name)}" title="${esc(title || p.name)}" width="22" height="22" loading="lazy">`;
     };
     const platIcons = (plats, max = 4) => {
         const keys = Object.keys(plats || {});
