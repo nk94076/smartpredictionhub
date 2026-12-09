@@ -137,6 +137,7 @@
 .mk-plats { display: flex; gap: 4px; align-items: center; }
 .mk-plat { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex: none; }
 .mk-plat.kalshi, .mk-plat.limitless { color: #0B0920; }
+.mk-plat-img { object-fit: cover; background: #fff; box-shadow: 0 0 0 1px rgba(15, 12, 41, .08); }
 .mk-matched { font-size: 10px; font-weight: 700; color: var(--mk-primary); background: #EEF2FF; border-radius: 5px; padding: 2px 5px; margin-left: 2px; }
 .mk-detail td { background: var(--mk-soft); padding: 0; }
 .mk-detail-in { padding: 14px 16px 16px 76px; }

@@ -175,19 +175,26 @@ function home_comparisons(array $plats, array $db): string
     $cards = '';
     foreach ($pairs as [$i, $j]) {
         $a = $pool[$i]; $b = $pool[$j];
-        $brand = fn($p) => '<div class="comparison-brand">' . home_logo($p, '!w-8 !h-8 !p-1') . '<span class="text-sm">' . sph_h($p['short']) . '</span></div>';
-        $row = function (string $label, string $x, string $y) {
-            return '<div class="home-cmp-row"><span>' . $x . '</span><em>' . $label . '</em><span>' . $y . '</span></div>';
-        };
         $ua = $db['stats'][$a['slug']] ?? null; $ub = $db['stats'][$b['slug']] ?? null;
-        $cards .= '<article class="content-card comparison-card !p-4 !min-h-0">
-            <div class="comparison-brand-row !mb-2">' . $brand($a) . '<span class="vs-badge !w-7 !h-7 !text-[9px]">VS</span>' . $brand($b) . '</div>
-            <div class="home-cmp">'
-            . $row('30-day volume', sph_h(pf_money($a['vol30'])), sph_h(pf_money($b['vol30'])))
-            . $row('Our score', $a['score'] ? number_format($a['score'], 1) . '/10' : '—', $b['score'] ? number_format($b['score'], 1) . '/10' : '—')
-            . $row('User rating', $ua ? '★ ' . number_format($ua[0], 1) . ' <small>(' . $ua[1] . ')</small>' : '—', $ub ? '★ ' . number_format($ub[0], 1) . ' <small>(' . $ub[1] . ')</small>' : '—')
-            . '</div>
-            <div class="home-cmp-links"><a href="' . sph_h($a['url']) . '">' . sph_h($a['short']) . ' review →</a><a href="' . sph_h($b['url']) . '">' . sph_h($b['short']) . ' review →</a></div>
+        $brand = fn($p) => '<a class="hc-brand" href="' . sph_h($p['url']) . '">' . home_logo($p, 'hc-logo') . '<strong>' . sph_h($p['short']) . '</strong></a>';
+        // one row: left value | label | right value; the better value is highlighted
+        $row = function (string $label, ?float $x, ?float $y, string $sx, string $sy): string {
+            $wa = $x !== null && ($y === null || $x > $y) ? ' win' : '';
+            $wb = $y !== null && ($x === null || $y > $x) ? ' win' : '';
+            return '<span class="hc-val' . $wa . '">' . $sx . '</span><span class="hc-lbl">' . $label . '</span><span class="hc-val' . $wb . '">' . $sy . '</span>';
+        };
+        $va = $a['vol30'] > 0 ? $a['vol30'] : null; $vb = $b['vol30'] > 0 ? $b['vol30'] : null;
+        $share = ($va || $vb) ? round(100 * (float)$va / ((float)$va + (float)$vb)) : null;
+        $rate = fn($u) => $u ? '★ ' . number_format($u[0], 1) . ' <small>(' . $u[1] . ')</small>' : '<small class="hc-none">No reviews</small>';
+        $cards .= '<article class="content-card comparison-card hc-card">
+            <div class="hc-grid">
+                ' . $brand($a) . '<span class="hc-vs">VS</span>' . $brand($b)
+            . $row('30-day volume', $va, $vb, sph_h(pf_money($va)), sph_h(pf_money($vb)))
+            . ($share !== null ? '<div class="hc-bar" title="Share of combined 30-day volume"><i style="width:' . max(3, min(97, $share)) . '%"></i><b>' . ($share >= 100 && $vb ? '&gt;99' : $share) . '%</b><b>' . ($share >= 100 && $vb ? '&lt;1' : 100 - $share) . '%</b></div>' : '')
+            . $row('Our score', $a['score'] ?: null, $b['score'] ?: null, $a['score'] ? number_format($a['score'], 1) . '<small>/10</small>' : '—', $b['score'] ? number_format($b['score'], 1) . '<small>/10</small>' : '—')
+            . $row('User rating', $ua ? $ua[0] : null, $ub ? $ub[0] : null, $rate($ua), $rate($ub))
+            . '<a class="hc-link" href="' . sph_h($a['url']) . '">Read review</a><span></span><a class="hc-link" href="' . sph_h($b['url']) . '">Read review</a>
+            </div>
         </article>';
     }
     return '<section class="content-section comparison-section">
@@ -218,7 +225,7 @@ function home_review_card(array $p, array $db): string
                 <div class="review-float-meta"><a class="card-link" href="' . sph_h($p['url']) . '#member-reviews">Write the first review →</a></div></div>';
     }
     return '<article class="content-card">
-            <div class="review-title"><h3>' . sph_h($p['short']) . '</h3><b>' . ($p['score'] ? number_format($p['score'], 1) : '—') . '<small>/10</small></b></div>
+            <div class="review-title"><h3 class="hr-name">' . home_logo($p, 'hr-logo') . sph_h($p['short']) . '</h3><b>' . ($p['score'] ? number_format($p['score'], 1) : '—') . '<small>/10</small></b></div>
             <small>' . sph_h($sub) . '</small>
             <p>' . sph_h($p['tagline']) . '</p>
             <ul class="platform-benefits">' . $pros . '</ul>
@@ -271,13 +278,27 @@ function home_blog(array $db): string
 function home_live_css(): string
 {
     return '<style id="home-live-css">
-.home-cmp{display:grid;gap:6px;margin-top:6px}
-.home-cmp-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;font-size:13px;color:#1F1B3A}
-.home-cmp-row span{font-weight:700}.home-cmp-row span:last-child{text-align:right}
-.home-cmp-row small{font-weight:500;color:#8A86A6}
-.home-cmp-row em{font-style:normal;font-size:11px;color:#8A86A6;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
-.home-cmp-links{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:12px;font-weight:600}
-.home-cmp-links a{color:#6D4AFF}
+.hc-card{padding:20px !important;min-height:0 !important}
+.hc-grid{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:10px;row-gap:12px;text-align:center}
+.hc-brand{display:flex;flex-direction:column;align-items:center;gap:8px;color:#0F172A;text-decoration:none;min-width:0}
+.hc-brand strong{font-size:15px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.hc-brand:hover strong{color:#4F46E5}
+.hc-logo{width:48px;height:48px;border-radius:14px;object-fit:cover;background:#fff;box-shadow:0 0 0 1px #E7E3F2,0 6px 16px rgba(41,33,75,.08)}
+span.hc-logo{display:inline-flex;align-items:center;justify-content:center;background:#EEE9FF;color:#5B3FD9;font-weight:800;font-size:15px}
+.hc-vs{width:34px;height:34px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:#EEEAFE;color:#4F46E5;font-size:10px;font-weight:800;letter-spacing:.04em;align-self:start;margin-top:7px}
+.hc-val{font-size:15px;font-weight:700;color:#1F1B3A;padding:7px 4px;border-radius:10px;background:#F7F6FC;white-space:nowrap}
+.hc-val small{font-weight:500;color:#8A86A6;font-size:11px}
+.hc-val.win{background:#ECFDF5;color:#047857}
+.hc-val .hc-none{font-size:12px}
+.hc-lbl{font-size:10px;color:#8A86A6;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.hc-bar{grid-column:1/-1;position:relative;height:18px;border-radius:999px;background:#F59E08;overflow:hidden;display:flex;justify-content:space-between;align-items:center;padding:0 8px;margin-top:-4px}
+.hc-bar i{position:absolute;left:0;top:0;bottom:0;background:#6D4AFF}
+.hc-bar b{position:relative;font-size:10px;font-weight:700;color:#fff}
+.hc-link{font-size:12px;font-weight:600;color:#6D4AFF;padding-top:4px;border-top:1px solid #F1EFF8}
+.hc-grid>span:empty{border-top:1px solid #F1EFF8;align-self:stretch}
+.hr-name{display:flex;align-items:center;gap:10px}
+.hr-logo{width:34px;height:34px;border-radius:10px;object-fit:cover;flex:none;box-shadow:0 0 0 1px #E7E3F2}
+span.hr-logo{display:inline-flex;align-items:center;justify-content:center;background:#EEE9FF;color:#5B3FD9;font-weight:800;font-size:12px}
 .home-logo-ph{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:#EEE9FF;color:#5B3FD9;font-weight:800;font-size:11px}
 </style>';
 }

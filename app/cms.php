@@ -623,3 +623,21 @@ function cms_menu_cleanup_v1(): array
     if ($log) cms_publish_cache();
     return $log;
 }
+
+/** Once: rename the Markets menu items in an admin-edited header ("All Markets" → "Prediction Markets", "All live markets" → "All Events"). */
+function cms_menu_rename_v1(): array
+{
+    if (cms_setting_get('menu_rename_v1') === '1') return [];
+    $log = [];
+    $v = (string)cms_setting_get('chrome_header', '');
+    if ($v !== '') {
+        $new = preg_replace(
+            ['~(<h4\b[^>]*>)\s*All Markets\s*(</h4>)~i', '~(<h4\b[^>]*>)\s*All live markets\s*(</h4>)~i',
+             '~(<a\b[^>]*href="/prediction-markets"[^>]*>)\s*All Markets \(platforms\)\s*(</a>)~i', '~(<a\b[^>]*href="/markets"[^>]*>)\s*All live markets\s*(</a>)~i'],
+            ['$1Prediction Markets$2', '$1All Events$2', '$1Prediction Markets$2', '$1All Events$2'], $v);
+        if ($new !== null && $new !== $v) { cms_setting_set('chrome_header', $new); $log[] = 'Markets menu items renamed in the edited header'; }
+    }
+    cms_setting_set('menu_rename_v1', '1');
+    if ($log) cms_publish_cache();
+    return $log;
+}

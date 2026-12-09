@@ -11,16 +11,16 @@ if (!defined('SPH_APP')) { http_response_code(404); exit; }
 
 /** slug => [name, review page path, logo] — the review pages that exist under /reviews. */
 const REVIEW_PLATFORMS = [
-    'kalshi'      => ['Kalshi', '/reviews/kalshi-reviews', '/assets/img/kalshi.png'],
-    'polymarket'  => ['Polymarket', '/reviews/polymarket-reviews', ''],
-    'robinhood'   => ['Robinhood Prediction Markets', '/reviews/robinhood-prediction-markets-reviews', ''],
-    'predictit'   => ['PredictIt', '/reviews/predictit-reviews', '/assets/img/PredictIt.webp'],
-    'crypto-com'  => ['Crypto.com Predictions', '/reviews/crypto-predictions-reviews', ''],
-    'draftkings'  => ['DraftKings Predictions', '/reviews/draftkings-predictions-reviews', ''],
-    'fanduel'     => ['FanDuel Predicts', '/reviews/fanduel-predicts-reviews', ''],
-    'prophetx'    => ['ProphetX', '/reviews/prophetx-reviews', ''],
-    'novig'       => ['Novig', '/reviews/novig-reviews', ''],
-    'limitless'   => ['Limitless', '/reviews/limitless-reviews', ''],
+    'kalshi'      => ['Kalshi', '/reviews/kalshi-reviews', '/assets/img/logos/kalshi.png'],
+    'polymarket'  => ['Polymarket', '/reviews/polymarket-reviews', '/assets/img/logos/polymarket.png'],
+    'robinhood'   => ['Robinhood Prediction Markets', '/reviews/robinhood-prediction-markets-reviews', '/assets/img/logos/robinhood.png'],
+    'predictit'   => ['PredictIt', '/reviews/predictit-reviews', '/assets/img/logos/predictit.png'],
+    'crypto-com'  => ['Crypto.com Predictions', '/reviews/crypto-predictions-reviews', '/assets/img/logos/crypto-com.png'],
+    'draftkings'  => ['DraftKings Predictions', '/reviews/draftkings-predictions-reviews', '/assets/img/logos/draftkings.png'],
+    'fanduel'     => ['FanDuel Predicts', '/reviews/fanduel-predicts-reviews', '/assets/img/logos/fanduel.png'],
+    'prophetx'    => ['ProphetX', '/reviews/prophetx-reviews', '/assets/img/logos/prophetx.png'],
+    'novig'       => ['Novig', '/reviews/novig-reviews', '/assets/img/logos/novig.png'],
+    'limitless'   => ['Limitless', '/reviews/limitless-reviews', '/assets/img/logos/limitless.png'],
 ];
 
 /** Extra page paths that show an existing platform (duplicate designed pages). */
