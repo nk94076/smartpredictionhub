@@ -32,6 +32,12 @@ if ($r = sph_redirect_for($path)) {
     header('Location: ' . $r['to'], true, $r['code'] === 302 ? 302 : 301);
     exit;
 }
+// old design mock-ups (sample data only) → the live pages that replaced them
+const SPH_LEGACY_PAGES = ['/category' => '/markets', '/index-2' => '/', '/ranked-platforms' => '/prediction-markets', '/platform' => '/reviews'];
+if (isset(SPH_LEGACY_PAGES[$path])) {
+    header('Location: ' . SPH_LEGACY_PAGES[$path], true, 301);
+    exit;
+}
 if (!preg_match('~^/([A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*)?$~', $path)) sph_404();
 
 $meta = sph_page_meta($path);
@@ -70,6 +76,10 @@ if ($meta && !empty($meta['file'])) $html = @file_get_contents(SPH_CMS_DIR . '/p
 if (!$html) $html = (string)file_get_contents($file);
 
 $out = sph_render_page($html, $path, !$meta || !empty($meta['use_chrome']));
+if ($path === '/') {
+    require_once __DIR__ . '/app/home-live.php';
+    $out = home_live_apply($out);
+}
 
 // Platform review pages: live member reviews + review form (assets/reviews-live.js, data from /api/reviews.php)
 require_once __DIR__ . '/app/reviews.php';
